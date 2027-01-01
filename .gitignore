@@ -1,0 +1,7 @@
+.build/
+
+*.xcuserstate
+xcuserdata/
+Dist/
+.DS_Store
+Config/LocalTeam.xcconfig

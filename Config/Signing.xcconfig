@@ -1,0 +1,5 @@
+// Shared by both app configurations. The optional include is local to this Mac.
+PRODUCT_BUNDLE_IDENTIFIER = local.diskscope.DiskScope
+CODE_SIGN_STYLE = Automatic
+CODE_SIGN_IDENTITY = Apple Development
+#include? "LocalTeam.xcconfig"

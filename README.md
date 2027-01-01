@@ -1,0 +1,35 @@
+# DiskScope
+
+原生 macOS 磁盘空间分析工具。扫描本地磁盘或文件夹，用多栏、矩形树图、旭日图和应用程序四种视图查看空间去向。默认离线，不自动删除任何文件。
+
+- 系统要求：macOS 14 或更高版本，Apple Silicon。实测环境为 macOS 27.3、M1 Pro。
+- 技术：Swift 6、SwiftUI、AppKit、C（getattrlistbulk）、系统 SQLite。没有第三方依赖。
+
+## 开始使用
+
+1. 按 [BUILD.md](BUILD.md) 编译，然后打开 `Dist/DiskScope.app`。
+2. 选择磁盘或文件夹，或把文件夹拖进窗口。
+3. macOS 询问文件访问权限时，由你决定是否允许。
+
+使用说明：[中文](Documentation/使用说明.md)，[English](Documentation/UserGuide.md)。
+
+## 文档
+
+| 文件 | 内容 |
+| --- | --- |
+| [BUILD.md](BUILD.md) | 编译、测试、打包 |
+| [Documentation/Signing.md](Documentation/Signing.md) | 签名、权限与安装 |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | 模块、数据流、关键设计 |
+| [PRIVACY.md](PRIVACY.md) | 隐私与联网行为 |
+| [LIMITATIONS.md](LIMITATIONS.md) | 已知限制与未验证事项 |
+
+## 目录
+
+```
+DiskScope/            应用源代码
+DiskScopeTests/       单元测试与集成测试
+DiskScopeUITests/     界面测试
+Benchmarks/           基准程序
+Scripts/              工程生成、签名核验、基准、打包脚本
+Config/               签名与 Info.plist 配置
+```

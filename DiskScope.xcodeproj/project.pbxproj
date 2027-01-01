@@ -1,0 +1,560 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+		BDEFC259426BD086D1126108 = {
+			isa = PBXFileReference;
+			lastKnownFileType = "text.xcconfig";
+			path = "Config/Signing.xcconfig";
+			sourceTree = "<group>";
+		};
+		9F1748C6ACF7CFDAAFE4EC7B = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = ( "DiskScopeApp.swift" );
+			target = EF3E002EE088515EFB6B0E73;
+		};
+		67FC4D93BDDF0CE5DFFDC2B8 = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Core;
+			sourceTree = "<group>";
+			explicitFileTypes = {
+			};
+			explicitFolders = (  );
+		};
+		F7FCD8F1E9FF166C9D36FCC2 = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Scanner;
+			sourceTree = "<group>";
+			explicitFileTypes = {
+			};
+			explicitFolders = (  );
+		};
+		59B1E284C482989146ADF57A = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Index;
+			sourceTree = "<group>";
+			explicitFileTypes = {
+			};
+			explicitFolders = (  );
+		};
+		726C28A618D640751E641A3A = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Analysis;
+			sourceTree = "<group>";
+			explicitFileTypes = {
+			};
+			explicitFolders = (  );
+		};
+		5E616A355DCFF5A166B91FEE = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Dependencies;
+			sourceTree = "<group>";
+			explicitFileTypes = {
+			};
+			explicitFolders = (  );
+		};
+		DDEC10E6079BE0AC9BFE5436 = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Intelligence;
+			sourceTree = "<group>";
+			explicitFileTypes = {
+			};
+			explicitFolders = (  );
+		};
+		9B3F1160F6747D6B5E3BD956 = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = FileOperations;
+			sourceTree = "<group>";
+			explicitFileTypes = {
+			};
+			explicitFolders = (  );
+		};
+		4F8B24F574055900F6448289 = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Visualization;
+			sourceTree = "<group>";
+			explicitFileTypes = {
+			};
+			explicitFolders = (  );
+		};
+		6855256899307EF1338B85BB = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Views;
+			sourceTree = "<group>";
+			explicitFileTypes = {
+			};
+			explicitFolders = (  );
+		};
+		EEFE4BF6F4F97755A9445A0A = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = App;
+			sourceTree = "<group>";
+			explicitFileTypes = {
+			};
+			explicitFolders = (  );
+			exceptions = ( 9F1748C6ACF7CFDAAFE4EC7B );
+		};
+		00A2BC4F96FC3089E2966D84 = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Localization;
+			sourceTree = "<group>";
+			explicitFileTypes = {
+			};
+			explicitFolders = (  );
+		};
+		30413DF2972051C11B99364F = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Resources;
+			sourceTree = "<group>";
+			explicitFileTypes = {
+			};
+			explicitFolders = (  );
+		};
+		F16E6090504164E73FAD2975 = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = DiskScopeTests;
+			sourceTree = "<group>";
+			explicitFileTypes = {
+			};
+			explicitFolders = (  );
+		};
+		1B8B2225ED886AE849CA4F82 = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = DiskScopeUITests;
+			sourceTree = "<group>";
+			explicitFileTypes = {
+			};
+			explicitFolders = (  );
+		};
+		69FBE149A054FA10C52F990D = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Benchmarks;
+			sourceTree = "<group>";
+			explicitFileTypes = {
+			};
+			explicitFolders = (  );
+		};
+		878A52FC5FF6A57D50B7B870 = {
+			isa = PBXGroup;
+			path = DiskScope;
+			sourceTree = "<group>";
+			children = ( 67FC4D93BDDF0CE5DFFDC2B8, F7FCD8F1E9FF166C9D36FCC2, 59B1E284C482989146ADF57A, 726C28A618D640751E641A3A, 5E616A355DCFF5A166B91FEE, DDEC10E6079BE0AC9BFE5436, 9B3F1160F6747D6B5E3BD956, 4F8B24F574055900F6448289, 6855256899307EF1338B85BB, EEFE4BF6F4F97755A9445A0A, 00A2BC4F96FC3089E2966D84, 30413DF2972051C11B99364F );
+		};
+		BC1BA0E7DE4207F3031BE970 = {
+			isa = PBXFileReference;
+			explicitFileType = "wrapper.application";
+			includeInIndex = 0;
+			path = "DiskScope.app";
+			sourceTree = "BUILT_PRODUCTS_DIR";
+		};
+		85AE70EB3F580122FEA536D2 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (  );
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		EF4374F2AACC3D52B0925C31 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (  );
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		86A6AFDEC491063B49AC8211 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (  );
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		EED21624A1F006AF1DE9CD87 = {
+			isa = XCBuildConfiguration;
+			name = Debug;
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				GENERATE_INFOPLIST_FILE = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				SKIP_INSTALL = NO;
+				SWIFT_OBJC_BRIDGING_HEADER = "DiskScope/Scanner/Bridge.h";
+				INFOPLIST_FILE = "Config/Info.plist";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
+				INFOPLIST_KEY_CFBundleDisplayName = DiskScope;
+				INFOPLIST_KEY_NSHumanReadableCopyright = DiskScope;
+				MARKETING_VERSION = "1.0";
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_KEY_NSDesktopFolderUsageDescription = "Read file metadata in folders you choose.";
+				INFOPLIST_KEY_NSDocumentsFolderUsageDescription = "Measure storage in Documents when selected.";
+				INFOPLIST_KEY_NSDownloadsFolderUsageDescription = "Measure storage in Downloads when selected.";
+				INFOPLIST_KEY_NSNetworkVolumesUsageDescription = "Inspect mounted volumes you select.";
+				INFOPLIST_KEY_NSRemovableVolumesUsageDescription = "Measure removable volumes you select.";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
+			};
+			baseConfigurationReference = BDEFC259426BD086D1126108;
+		};
+		989D70B61264185150410503 = {
+			isa = XCBuildConfiguration;
+			name = Release;
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				GENERATE_INFOPLIST_FILE = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				SKIP_INSTALL = NO;
+				SWIFT_OBJC_BRIDGING_HEADER = "DiskScope/Scanner/Bridge.h";
+				INFOPLIST_FILE = "Config/Info.plist";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
+				INFOPLIST_KEY_CFBundleDisplayName = DiskScope;
+				INFOPLIST_KEY_NSHumanReadableCopyright = DiskScope;
+				MARKETING_VERSION = "1.0";
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_KEY_NSDesktopFolderUsageDescription = "Read file metadata in folders you choose.";
+				INFOPLIST_KEY_NSDocumentsFolderUsageDescription = "Measure storage in Documents when selected.";
+				INFOPLIST_KEY_NSDownloadsFolderUsageDescription = "Measure storage in Downloads when selected.";
+				INFOPLIST_KEY_NSNetworkVolumesUsageDescription = "Inspect mounted volumes you select.";
+				INFOPLIST_KEY_NSRemovableVolumesUsageDescription = "Measure removable volumes you select.";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
+			};
+			baseConfigurationReference = BDEFC259426BD086D1126108;
+		};
+		CB15ADB3E7D1A79868592675 = {
+			isa = XCConfigurationList;
+			buildConfigurations = ( EED21624A1F006AF1DE9CD87, 989D70B61264185150410503 );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		8D44590CEB37A790630172D5 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CB15ADB3E7D1A79868592675;
+			buildPhases = ( 85AE70EB3F580122FEA536D2, EF4374F2AACC3D52B0925C31, 86A6AFDEC491063B49AC8211 );
+			buildRules = (  );
+			dependencies = (  );
+			fileSystemSynchronizedGroups = ( 67FC4D93BDDF0CE5DFFDC2B8, F7FCD8F1E9FF166C9D36FCC2, 59B1E284C482989146ADF57A, 726C28A618D640751E641A3A, 5E616A355DCFF5A166B91FEE, DDEC10E6079BE0AC9BFE5436, 9B3F1160F6747D6B5E3BD956, 4F8B24F574055900F6448289, 6855256899307EF1338B85BB, EEFE4BF6F4F97755A9445A0A, 00A2BC4F96FC3089E2966D84, 30413DF2972051C11B99364F );
+			name = DiskScope;
+			productName = DiskScope;
+			productReference = BC1BA0E7DE4207F3031BE970;
+			productType = "com.apple.product-type.application";
+		};
+		B71AE95472AB744076E61D47 = {
+			isa = PBXFileReference;
+			explicitFileType = "wrapper.cfbundle";
+			includeInIndex = 0;
+			path = "DiskScopeTests.xctest";
+			sourceTree = "BUILT_PRODUCTS_DIR";
+		};
+		CF82FF1BCA43904546306992 = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (  );
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9C11114A422D309E40492A34 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (  );
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E7E71A6F865F72F239ACC5E5 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (  );
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		980949725A58DEFC5690C2BC = {
+			isa = XCBuildConfiguration;
+			name = Debug;
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = "local.diskscope.DiskScopeTests";
+				GENERATE_INFOPLIST_FILE = YES;
+				ENABLE_HARDENED_RUNTIME = NO;
+				SKIP_INSTALL = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = "DiskScope/Scanner/Bridge.h";
+			};
+			baseConfigurationReference = BDEFC259426BD086D1126108;
+		};
+		73271972B21AB6E44D0B7D34 = {
+			isa = XCBuildConfiguration;
+			name = Release;
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = "local.diskscope.DiskScopeTests";
+				GENERATE_INFOPLIST_FILE = YES;
+				ENABLE_HARDENED_RUNTIME = NO;
+				SKIP_INSTALL = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = "DiskScope/Scanner/Bridge.h";
+			};
+			baseConfigurationReference = BDEFC259426BD086D1126108;
+		};
+		44B5836F765EB2CCDD890F3F = {
+			isa = XCConfigurationList;
+			buildConfigurations = ( 980949725A58DEFC5690C2BC, 73271972B21AB6E44D0B7D34 );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		EF3E002EE088515EFB6B0E73 = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 44B5836F765EB2CCDD890F3F;
+			buildPhases = ( CF82FF1BCA43904546306992, 9C11114A422D309E40492A34, E7E71A6F865F72F239ACC5E5 );
+			buildRules = (  );
+			dependencies = (  );
+			fileSystemSynchronizedGroups = ( 67FC4D93BDDF0CE5DFFDC2B8, F7FCD8F1E9FF166C9D36FCC2, 59B1E284C482989146ADF57A, 726C28A618D640751E641A3A, 5E616A355DCFF5A166B91FEE, DDEC10E6079BE0AC9BFE5436, 9B3F1160F6747D6B5E3BD956, 4F8B24F574055900F6448289, 6855256899307EF1338B85BB, EEFE4BF6F4F97755A9445A0A, 00A2BC4F96FC3089E2966D84, F16E6090504164E73FAD2975 );
+			name = DiskScopeTests;
+			productName = DiskScopeTests;
+			productReference = B71AE95472AB744076E61D47;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		34D12D0CD81AA2185277487C = {
+			isa = PBXFileReference;
+			explicitFileType = "wrapper.cfbundle";
+			includeInIndex = 0;
+			path = "DiskScopeUITests.xctest";
+			sourceTree = "BUILT_PRODUCTS_DIR";
+		};
+		682DE8BFA26D9F79F2C82C3D = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (  );
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		05809BB0567F93D681F87AE7 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (  );
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A292126EA9E0358DE569A157 = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (  );
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		1241936D4DD3AAD68FE7BFBD = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 244210E48437B6556980A702;
+			proxyType = 1;
+			remoteGlobalIDString = 8D44590CEB37A790630172D5;
+			remoteInfo = DiskScope;
+		};
+		F26350DAFE3F19AABFD69AC4 = {
+			isa = PBXTargetDependency;
+			target = 8D44590CEB37A790630172D5;
+			targetProxy = 1241936D4DD3AAD68FE7BFBD;
+		};
+		C13C739682E6105125DCFDEE = {
+			isa = XCBuildConfiguration;
+			name = Debug;
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = "local.diskscope.DiskScopeUITests";
+				GENERATE_INFOPLIST_FILE = YES;
+				ENABLE_HARDENED_RUNTIME = NO;
+				SKIP_INSTALL = YES;
+				TEST_TARGET_NAME = DiskScope;
+			};
+			baseConfigurationReference = BDEFC259426BD086D1126108;
+		};
+		2CB9B94128064055E89D6BC0 = {
+			isa = XCBuildConfiguration;
+			name = Release;
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = "local.diskscope.DiskScopeUITests";
+				GENERATE_INFOPLIST_FILE = YES;
+				ENABLE_HARDENED_RUNTIME = NO;
+				SKIP_INSTALL = YES;
+				TEST_TARGET_NAME = DiskScope;
+			};
+			baseConfigurationReference = BDEFC259426BD086D1126108;
+		};
+		77F4FA0AC3606973EB27E342 = {
+			isa = XCConfigurationList;
+			buildConfigurations = ( C13C739682E6105125DCFDEE, 2CB9B94128064055E89D6BC0 );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		1955666A41A1B556734AC69F = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 77F4FA0AC3606973EB27E342;
+			buildPhases = ( 682DE8BFA26D9F79F2C82C3D, 05809BB0567F93D681F87AE7, A292126EA9E0358DE569A157 );
+			buildRules = (  );
+			dependencies = ( F26350DAFE3F19AABFD69AC4 );
+			fileSystemSynchronizedGroups = ( 1B8B2225ED886AE849CA4F82 );
+			name = DiskScopeUITests;
+			productName = DiskScopeUITests;
+			productReference = 34D12D0CD81AA2185277487C;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		4B4DEC9861F47817FE8490B8 = {
+			isa = PBXFileReference;
+			explicitFileType = "compiled.mach-o.executable";
+			includeInIndex = 0;
+			path = DiskScopeBench;
+			sourceTree = "BUILT_PRODUCTS_DIR";
+		};
+		E11EBFC34DD415FE51CBF80E = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (  );
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0D6BF1406F498D728436D737 = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (  );
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8B2A86E990031616CE7B840F = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (  );
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0EED78DB8581A1D5C6623D63 = {
+			isa = XCBuildConfiguration;
+			name = Debug;
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = "local.diskscope.DiskScopeBench";
+				GENERATE_INFOPLIST_FILE = YES;
+				CODE_SIGN_STYLE = Manual;
+				CODE_SIGN_IDENTITY = "-";
+				ENABLE_HARDENED_RUNTIME = NO;
+				SKIP_INSTALL = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = "DiskScope/Scanner/Bridge.h";
+			};
+		};
+		0DDA532291E1126C9E331AE5 = {
+			isa = XCBuildConfiguration;
+			name = Release;
+			buildSettings = {
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_BUNDLE_IDENTIFIER = "local.diskscope.DiskScopeBench";
+				GENERATE_INFOPLIST_FILE = YES;
+				CODE_SIGN_STYLE = Manual;
+				CODE_SIGN_IDENTITY = "-";
+				ENABLE_HARDENED_RUNTIME = NO;
+				SKIP_INSTALL = YES;
+				SWIFT_OBJC_BRIDGING_HEADER = "DiskScope/Scanner/Bridge.h";
+			};
+		};
+		7A84037F00F144667A114176 = {
+			isa = XCConfigurationList;
+			buildConfigurations = ( 0EED78DB8581A1D5C6623D63, 0DDA532291E1126C9E331AE5 );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		16327524EDD87DD784CE74BA = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7A84037F00F144667A114176;
+			buildPhases = ( E11EBFC34DD415FE51CBF80E, 0D6BF1406F498D728436D737, 8B2A86E990031616CE7B840F );
+			buildRules = (  );
+			dependencies = (  );
+			fileSystemSynchronizedGroups = ( 67FC4D93BDDF0CE5DFFDC2B8, F7FCD8F1E9FF166C9D36FCC2, 59B1E284C482989146ADF57A, 726C28A618D640751E641A3A, 5E616A355DCFF5A166B91FEE, DDEC10E6079BE0AC9BFE5436, 9B3F1160F6747D6B5E3BD956, 69FBE149A054FA10C52F990D );
+			name = DiskScopeBench;
+			productName = DiskScopeBench;
+			productReference = 4B4DEC9861F47817FE8490B8;
+			productType = "com.apple.product-type.tool";
+		};
+		0A3E27B8CA818264D75C8D81 = {
+			isa = PBXGroup;
+			name = Products;
+			children = ( BC1BA0E7DE4207F3031BE970, B71AE95472AB744076E61D47, 34D12D0CD81AA2185277487C, 4B4DEC9861F47817FE8490B8 );
+			sourceTree = "<group>";
+		};
+		4813494D137E1631BBA301D5 = {
+			isa = PBXGroup;
+			children = ( 878A52FC5FF6A57D50B7B870, BDEFC259426BD086D1126108, F16E6090504164E73FAD2975, 1B8B2225ED886AE849CA4F82, 69FBE149A054FA10C52F990D, 0A3E27B8CA818264D75C8D81 );
+			sourceTree = "<group>";
+		};
+		73EBF6644258C120893E685D = {
+			isa = XCBuildConfiguration;
+			name = Debug;
+			buildSettings = {
+				MACOSX_DEPLOYMENT_TARGET = "14.0";
+				SDKROOT = macosx;
+				SWIFT_VERSION = "6.0";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				SUPPORTED_PLATFORMS = macosx;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = "YES_AGGRESSIVE";
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_COMPILATION_MODE = incremental;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				ENABLE_TESTABILITY = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+			};
+		};
+		0B0C687DF8B6B8DC790B519C = {
+			isa = XCBuildConfiguration;
+			name = Release;
+			buildSettings = {
+				MACOSX_DEPLOYMENT_TARGET = "14.0";
+				SDKROOT = macosx;
+				SWIFT_VERSION = "6.0";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				SUPPORTED_PLATFORMS = macosx;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = "YES_AGGRESSIVE";
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+				ENABLE_TESTABILITY = NO;
+				GCC_OPTIMIZATION_LEVEL = 3;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+			};
+		};
+		E9F5D99654494CA1062B4128 = {
+			isa = XCConfigurationList;
+			buildConfigurations = ( 73EBF6644258C120893E685D, 0B0C687DF8B6B8DC790B519C );
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		244210E48437B6556980A702 = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastSwiftUpdateCheck = 2730;
+				LastUpgradeCheck = 2730;
+				TargetAttributes = {
+					8D44590CEB37A790630172D5 = {
+						ProvisioningStyle = Automatic;
+					};
+					1955666A41A1B556734AC69F = {
+						TestTargetID = 8D44590CEB37A790630172D5;
+					};
+				};
+			};
+			buildConfigurationList = E9F5D99654494CA1062B4128;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = ( en, "zh-Hans", Base );
+			mainGroup = 4813494D137E1631BBA301D5;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 0A3E27B8CA818264D75C8D81;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = ( 8D44590CEB37A790630172D5, EF3E002EE088515EFB6B0E73, 1955666A41A1B556734AC69F, 16327524EDD87DD784CE74BA );
+		};
+	};
+	rootObject = 244210E48437B6556980A702;
+}
