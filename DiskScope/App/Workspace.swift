@@ -4,7 +4,7 @@ import SwiftUI
 
 enum Panel: String, CaseIterable,Identifiable,Sendable {
     case columns,treemap,sunburst,applications,large,duplicates,leftovers,caches,dependencies,issues
-    static let views:[Panel]=[.columns,.treemap,.sunburst,.applications]
+    static let views:[Panel]=[.columns,.treemap,.sunburst]
     static let drawn:Set<Panel>=[.treemap,.sunburst]
     static let analyses:[Panel]=[.applications,.large,.duplicates,.leftovers,.caches,.dependencies,.issues]
     var id:String{rawValue}
@@ -65,7 +65,6 @@ struct DiskLocation:Identifiable,Hashable,Sendable{
         let h=FileManager.default.homeDirectoryForCurrentUser.path
         return [
             .init(path:"/",title:"Macintosh HD",symbol:"internaldrive"),
-            .init(path:"/System/Volumes/Data",title:L("Data Volume","数据卷"),symbol:"externaldrive"),
             .init(path:h,title:L("Home","个人文件夹"),symbol:"house"),
             .init(path:"/Applications",title:L("Applications","应用程序"),symbol:"square.grid.2x2"),
             .init(path:h+"/Documents",title:L("Documents","文稿"),symbol:"doc"),
@@ -108,7 +107,10 @@ struct DiskLocation:Identifiable,Hashable,Sendable{
     var minimumMB=100
     var typeFilter=""
     var live=true
-    var startTime=Date()
+    /// The scanned folder changed since it was read.
+    var changed=false
+    /// Shown instead of a result while a location is scanned for the first time.
+    var progress:ScanProgress?
     var activeColumn=0
     var focusRequest=0
     /// The folder drawn by Treemap and Sunburst. Selecting one of its items keeps the folder on screen.
@@ -124,7 +126,15 @@ struct DiskLocation:Identifiable,Hashable,Sendable{
     @ObservationIgnored var selectionToken=0
     @ObservationIgnored var events:Events?
     @ObservationIgnored var pending=Changes()
-    @ObservationIgnored var delayedUpdate:Task<Void,Never>?
+    @ObservationIgnored var lastRead=LastRead()
+    /// The result on screen was completely read in this session, so its location need not be scanned again.
+    @ObservationIgnored var scanned=false
+    /// What a running scan took over from the result on screen, given back if it is stopped.
+    @ObservationIgnored var interrupted:(changes:Changes,access:ScanAccess)?
+    @ObservationIgnored var partial:Tree?
+    @ObservationIgnored var kept=[KeptScan]()
+    /// Chosen paths that lead to another folder through a symbolic link.
+    @ObservationIgnored var aliases=[String:String]()
     @ObservationIgnored var searchTask:Task<Void,Never>?
     @ObservationIgnored var started=false
     @ObservationIgnored let cache:Cache
@@ -240,32 +250,42 @@ struct DiskLocation:Identifiable,Hashable,Sendable{
         if extra.isEmpty{revealError(L("No other mounted volumes found.","没有找到其他已挂载的卷。"))}
     }
     func revealError(_ message:String){notice=Notice(title:"DiskScope",message:message)}
-    func choose(){
+    func choose(fresh:Bool=true){
         let panel=NSOpenPanel();panel.canChooseDirectories=true;panel.canChooseFiles=false
         panel.allowsMultipleSelection=false;panel.prompt=L("Scan","扫描")
         panel.treatsFilePackagesAsDirectories=true
-        if panel.runModal() == .OK,let path=panel.url?.path {scan(path)}
+        if panel.runModal() == .OK,let path=panel.url?.path {if fresh{scan(path)}else{visit(path)}}
     }
+    /// Reads a folder. `keep` leaves the current result on screen until the new one is complete.
+    /// `background` marks an update of that result, which never asks again for folders that were refused.
     func scan(_ root:String,keep:Bool=false,changes:Changes?=nil,background:Bool=false,loadCache:Bool=false) {
         guard hydrationGuard,!root.isEmpty else{return}
         if background {
             guard access.accepts(root),live,keep,loaded else{return}
-        }else{access.begin(root)}
+        }
+        token.cancel();abandon()
+        if !keep{setAside(before:root)}
+        let earlier=access
+        if !background{access.begin(root)}
         let denied=access.denied
-        token.cancel();token=Control();generation+=1
-        paused=false;warning=nil;stopped=false;failed=false;busy = .scan;startTime=Date()
+        token=Control();generation+=1
+        paused=false;warning=nil;stopped=false;failed=false;busy = .scan
         let previous=keep && loaded && changes?.all==false ? tree:nil
         if !keep {
-            events=nil;pending=Changes();delayedUpdate?.cancel();delayedUpdate=nil;live=true
-            analysis.clear();canvas=0;visible.current=nil
-            selected=[];totals=Totals();query="";resultIDs=[];panel = .columns
-            back=[];forward=[];tree=Tree(root:"");revision+=1;scanRoot=root
+            events=nil;pending=Changes();live=true;scanned=false
+            analysis.clear();clearView();tree=Tree(root:"");revision+=1;scanRoot=root
             verification = .scanning
         }
         if events==nil && live {watch(root)}
+        // Whatever happened up to now is part of what this scan reads.
+        lastRead=LastRead(id:Events.now,changes:previous==nil ? nil:changes)
+        let batch=pending.take(previous==nil ? nil:changes)
+        if scanned{interrupted=(batch,earlier)}
+        changed = !pending.isEmpty
         let cache=cache,g=generation,token=token,visible=visible
         let expected=background ? tree.nodes.first?.info:nil
-        let showProgress = !keep || !loaded,names=keep && loaded && previous==nil ? tree:nil
+        let first = !keep || !loaded,names=keep && loaded && previous==nil ? tree:nil
+        progress=first ? ScanProgress():nil
         Task.detached(priority:.userInitiated){[weak self] in
             do {
                 if loadCache,let cached=try? cache.connect().load(root){
@@ -273,7 +293,7 @@ struct DiskLocation:Identifiable,Hashable,Sendable{
                 }
                 let scanner=Scanner(control:token,skip:cache.folder.path,denied:denied,expected:expected,names:names,visible:{visible.current},deep:changes?.deep)
                 let t=try scanner.scan(root,reuse:previous,dirty:changes?.paths ?? []){[weak self] t in
-                    if showProgress {Task { @MainActor in self?.receive(t,g) }}
+                    if first {Task { @MainActor in self?.receive(t,g) }}
                 }
                 guard token.ready() else{return}
                 let space=t.nodes[0].info.denied ? nil:try? FileManager.default.attributesOfFileSystem(forPath:t.root)
@@ -290,41 +310,42 @@ struct DiskLocation:Identifiable,Hashable,Sendable{
             }
         }
     }
-    func watch(_ root:String) {
-        events=Events(root,skip:cache.folder.path){[weak self] c in
+    func watch(_ root:String,since:UInt64?=nil) {
+        events=Events(root,skip:cache.folder.path,since:since){[weak self] c in
             Task{ @MainActor in self?.changes(c,root) }
         }
-        if events==nil {warning=L("Live updates unavailable. Rescan to verify.","无法实时更新，请重新扫描以验证。")}
+        if events==nil {warning=L("Changes on this disk cannot be detected. Rescan to see the current state.","无法检测此磁盘上的变化，请重新扫描以查看最新状态。")}
     }
+    /// Only notes what changed. Nothing is read until the user asks for it.
     func changes(_ c:Changes,_ root:String){
-        guard live,scanRoot==root,access.accepts(root) else{return}
-        pending.all=pending.all || c.all
-        pending.paths.formUnion(c.paths.filter{access.accepts($0)})
-        if pending.paths.count>4096 {pending.all=true;pending.paths=[]}
-        scheduleUpdates()
-    }
-    func scheduleUpdates(){
-        guard live,busy==nil,trashPlan==nil,!paused,delayedUpdate==nil,pending.all || !pending.paths.isEmpty else{return}
-        let interval=min(30.0,max(1.1,tree.elapsed*3))
-        delayedUpdate=Task{ [weak self] in
-            try? await Task.sleep(for:.seconds(interval))
-            guard let self,!Task.isCancelled else{return}
-            self.delayedUpdate=nil
-            guard self.busy==nil,self.trashPlan==nil,self.live else{return}
-            let batch=self.pending;self.pending=Changes()
-            self.scan(self.scanRoot,keep:true,changes:batch,background:true)
+        if scanRoot==root{
+            guard live,access.accepts(root) else{return}
+            pending.merge(lastRead.unread(c,access))
+            if !pending.isEmpty && !changed{changed=true}
+        }else if let i=kept.firstIndex(where:{$0.tree.root==root}){
+            kept[i].pending.merge(kept[i].lastRead.unread(c,kept[i].access))
         }
     }
+    /// Reads the changed folders again, or everything if too much changed.
+    func update(){
+        guard busy==nil,trashPlan==nil,!pending.isEmpty else{return}
+        scan(scanRoot,keep:true,changes:pending,background:true)
+    }
+    /// The first scan of a location only reports its progress. The result appears once, when it is complete.
     func receive(_ t:Tree,_ g:Int,cached:Bool=false){
         guard g==generation,busy == .scan else{return}
-        publish(t,state:cached ? .cached:.scanning)
+        if cached{publish(t,state:.cached);return}
+        partial=t;progress=ScanProgress(files:t.files,folders:t.folders,seconds:t.elapsed)
     }
     func completeScan(_ t:Tree,_ g:Int,_ available:Int64?,_ size:Int64?){
         guard g==generation else{return}
         access.record(t.root,t.deniedPaths)
         if t.nodes[0].info.denied {events=nil;live=false;pending=Changes()}
-        if t.root != scanRoot{events=nil;scanRoot=t.root;if live{watch(t.root)}}
+        // The folder was chosen through a symbolic link. Changes since the scan began are still reported.
+        if t.root != scanRoot{aliases[scanRoot]=t.root;events=nil;scanRoot=t.root;if live{watch(t.root,since:lastRead.id)}}
         free=Self.reported(available,size);diskSize=size
+        progress=nil;partial=nil;interrupted=nil;scanned = !t.nodes[0].info.denied;changed = !pending.isEmpty
+        if scanned{kept.removeAll{Self.entry(t,$0.tree.root).map{!t.nodes[$0].info.denied} ?? false}}
         publish(t,state:.outcome(t))
         busy = .indexing
     }
@@ -340,22 +361,31 @@ struct DiskLocation:Identifiable,Hashable,Sendable{
     func finish(_ g:Int,_ error:String?,denied:Bool=false){
         guard g==generation else{return}
         if let error{
-            if busy == .scan {failed=true;verification=denied ? .denied:.incomplete;events=nil;access.end();pending=Changes()}
+            if busy == .scan {
+                failed=true;verification=denied ? .denied:.incomplete;events=nil;access.end();pending=Changes()
+                scanned=false;changed=false;progress=nil;partial=nil;interrupted=nil
+            }
             warning=error
             if !loaded && !denied{revealError(error)}
         }
-        busy=nil;paused=false;scheduleUpdates()
+        busy=nil;paused=false
     }
     func pause(){
         guard canPause else{return}
         paused.toggle();token.pause(paused)
     }
     func stop(){
-        if busy == .scan || busy == .indexing {
-            if busy == .scan{verification = .incomplete;stopped=true}
-            events=nil;pending=Changes();delayedUpdate?.cancel();delayedUpdate=nil;access.end()
+        token.cancel();generation+=1
+        if busy == .scan {
+            if scanned{abandon()}
+            else{
+                // A first scan shows what it has read so far.
+                if let partial{publish(partial,state:.incomplete)}
+                verification = .incomplete;stopped=true;progress=nil;partial=nil
+                events=nil;pending=Changes();changed=false;access.end()
+            }
         }
-        token.cancel();generation+=1;busy=nil;paused=false
+        busy=nil;paused=false
     }
     func rescan(_ local:Bool=false){
         guard !scanRoot.isEmpty else{choose();return}
@@ -374,6 +404,6 @@ struct DiskLocation:Identifiable,Hashable,Sendable{
         #if DEBUG
         fixture=nil
         #endif
-        analysis.stop();stop();access.end();events=nil;delayedUpdate?.cancel();searchTask?.cancel()
+        analysis.stop();stop();access.end();events=nil;kept=[];searchTask?.cancel()
     }
 }

@@ -26,14 +26,14 @@ struct MainWindow:View {
             }
             .toolbar{tools}
             .navigationTitle("DiskScope")
-            .navigationSubtitle(model.tree.item(0)?.name ?? "")
+            .navigationSubtitle((model.scanRoot as NSString).lastPathComponent)
         }
         .quickLookPreview($model.previewURL)
         .dropDestination(for:URL.self){urls,_ in
             guard let url=urls.first,url.isFileURL,ds_info(url.path).folder else{return false}
             model.scan(url.path);return true
         }
-        .sheet(isPresented:Binding(get:{model.trashPlan != nil},set:{if !$0{model.trashPlan=nil}}),onDismiss:{model.scheduleUpdates()}){
+        .sheet(isPresented:Binding(get:{model.trashPlan != nil},set:{if !$0{model.trashPlan=nil}})){
             if let plan=model.trashPlan{TrashSheet(plan:plan,model:model)}
         }
         .alert(item:$model.notice){n in Alert(title:Text(n.title),message:Text(n.message),dismissButton:.default(Text(L("OK","好"))))}
@@ -62,7 +62,7 @@ struct MainWindow:View {
                     Button{model.switchPanel(p)}label:{Label(p.title,systemImage:model.panel==p ? "checkmark":p.symbol)}
                 }
                 Divider()
-                ForEach(Panel.analyses.filter{!Panel.views.contains($0)}){p in
+                ForEach(Panel.analyses.filter{$0 != .applications}){p in
                     Button{model.switchPanel(p)}label:{Label(p.title,systemImage:model.panel==p ? "checkmark":p.symbol)}
                 }
             }label:{Label(model.panel.title,systemImage:model.panel.symbol)}
@@ -118,22 +118,22 @@ struct PanelContent:View{
 struct Sidebar:View{
     @Bindable var model:Workspace
     var body:some View{
+        let locations=DiskLocation.primary+model.extraLocations,place=model.panel == .columns ? model.place(in:locations):nil
         List{
             Section(L("Locations","位置")){
-                ForEach(DiskLocation.primary+model.extraLocations){loc in
-                    row(loc.title,loc.symbol,active:loc.path==model.scanRoot && model.panel == .columns){model.scan(loc.path)}
+                ForEach(locations){loc in
+                    row(loc.title,loc.symbol,active:loc.path==place){model.visit(loc.path)}
                 }
                 row(L("External Volumes…","外接卷…"),"externaldrive"){model.refreshVolumes()}.disabled(model.listingVolumes)
-                row(L("Custom Folder…","自选文件夹…"),"folder.badge.plus"){model.choose()}
+                row(L("Custom Folder…","自选文件夹…"),"folder.badge.plus"){model.choose(fresh:false)}
             }
-            if model.loaded{
-                Section(L("Analysis","分析")){
-                    ForEach(Panel.analyses){p in
-                        row(p.title,p.symbol,active:model.panel==p){model.switchPanel(p)}
-                            .accessibilityIdentifier(p.rawValue)
-                    }
+            // Always listed, so that the sidebar does not change its length with every scan.
+            Section(L("Analysis","分析")){
+                ForEach(Panel.analyses){p in
+                    row(p.title,p.symbol,active:model.loaded && model.panel==p){model.switchPanel(p)}
+                        .accessibilityIdentifier(p.rawValue)
                 }
-            }
+            }.disabled(!model.loaded)
         }.listStyle(.sidebar)
         .safeAreaInset(edge:.bottom){
             HStack{

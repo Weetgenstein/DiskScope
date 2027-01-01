@@ -10,6 +10,8 @@ struct ScanAccess:Sendable {
         guard root != nil else{return}
         root=path;denied.formUnion(failures)
     }
+    /// The user opened a refused folder again. Access may have been allowed in the meantime.
+    mutating func retry(_ path:String){denied=denied.filter{$0 != path && !$0.hasPrefix(path+"/")}}
     func accepts(_ path:String)->Bool{
         guard let root,path==root || path.hasPrefix(root=="/" ? "/" : root+"/") else{return false}
         var current=path

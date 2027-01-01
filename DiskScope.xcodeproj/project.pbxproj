@@ -182,7 +182,7 @@
 				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
 				INFOPLIST_KEY_CFBundleDisplayName = DiskScope;
 				INFOPLIST_KEY_NSHumanReadableCopyright = DiskScope;
-				MARKETING_VERSION = "1.0.2";
+				MARKETING_VERSION = "1.0.3";
 				CURRENT_PROJECT_VERSION = 1;
 				INFOPLIST_KEY_NSDesktopFolderUsageDescription = "Read file metadata in folders you choose.";
 				INFOPLIST_KEY_NSDocumentsFolderUsageDescription = "Measure storage in Documents when selected.";
@@ -208,7 +208,7 @@
 				INFOPLIST_KEY_NSPrincipalClass = NSApplication;
 				INFOPLIST_KEY_CFBundleDisplayName = DiskScope;
 				INFOPLIST_KEY_NSHumanReadableCopyright = DiskScope;
-				MARKETING_VERSION = "1.0.2";
+				MARKETING_VERSION = "1.0.3";
 				CURRENT_PROJECT_VERSION = 1;
 				INFOPLIST_KEY_NSDesktopFolderUsageDescription = "Read file metadata in folders you choose.";
 				INFOPLIST_KEY_NSDocumentsFolderUsageDescription = "Measure storage in Documents when selected.";

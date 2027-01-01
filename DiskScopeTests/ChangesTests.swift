@@ -3,10 +3,10 @@ import CoreServices
 final class ChangesTests:XCTestCase {
     @MainActor func testLiveEvents()throws{
         let f=try Fixture()
-        let changed=expectation(description:"FSEvents creation")
-        let file=f.url("new").path
+        let changed=expectation(description:"FSEvents creation");changed.assertForOverFulfill=false
+        let folder=f.dir.path
         let stream=try XCTUnwrap(Events(f.dir.path,skip:f.url("unrelated").path){change in
-            if change.paths.contains(file){changed.fulfill()}
+            if change.paths.contains(folder) && !change.paths.contains(folder+"/new"){changed.fulfill()}
         })
         try f.write("new")
         wait(for:[changed],timeout:6)

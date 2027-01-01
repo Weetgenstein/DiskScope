@@ -51,7 +51,7 @@ final class DataVolumeTests:XCTestCase{
             XCTAssertTrue(t.nodes[id].excluded,root)
         }
     }
-    @MainActor func testLiveUpdates()async throws{
+    @MainActor func testChangesAreNotedUnderBothNames()async throws{
         let f=try Fixture();try f.write("a")
         for (n,root) in try roots(f).enumerated(){
             let m=Workspace(isolated:true);defer{m.shutdown()}
@@ -59,8 +59,9 @@ final class DataVolumeTests:XCTestCase{
             for _ in 0..<500 where m.busy != nil || m.verification != .verified{try await Task.sleep(for:.milliseconds(20))}
             XCTAssertEqual(m.verification,.verified)
             try f.write("new\(n)")
-            for _ in 0..<400 where m.tree.lookup(root+"/new\(n)")==nil{try await Task.sleep(for:.milliseconds(20))}
-            XCTAssertNotNil(m.tree.lookup(root+"/new\(n)"),"No live update for "+root)
+            // The first round can still be told about the files written before it, so it may take more than one update.
+            for _ in 0..<400 where m.tree.lookup(root+"/new\(n)")==nil{if m.changed{m.update()};try await Task.sleep(for:.milliseconds(20))}
+            XCTAssertNotNil(m.tree.lookup(root+"/new\(n)"),"No change noted for "+root)
         }
     }
 }

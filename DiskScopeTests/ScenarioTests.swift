@@ -96,6 +96,9 @@ final class ScenarioTests:XCTestCase{
         for _ in 0..<400 where m.busy != nil || m.verification == .scanning{try await Task.sleep(for:.milliseconds(20))}
         XCTAssertNotNil(m.tree.lookup(mount+"/inside"))
         XCTAssertEqual(try run(["detach","-force",mount]),0);attached=false
+        // The earlier result stays, with a note. Asking for an update finds out that the disk is gone.
+        for _ in 0..<600 where !m.pending.gone{try await Task.sleep(for:.milliseconds(20))}
+        XCTAssertTrue(m.changed);XCTAssertNotNil(m.tree.lookup(mount+"/inside"));m.update()
         for _ in 0..<600 where m.verification != .incomplete{try await Task.sleep(for:.milliseconds(20))}
         XCTAssertEqual(m.incompleteReason,L("location unavailable, showing the last scan","位置不可用，显示上次结果"))
         XCTAssertEqual(m.verification,.incomplete);XCTAssertNotNil(m.warning);XCTAssertFalse(m.canAnalyze && m.warning==nil)

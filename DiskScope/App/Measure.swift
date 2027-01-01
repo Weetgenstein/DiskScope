@@ -110,13 +110,12 @@ import AppKit
         await until(30){!m.filtering}
         note(String(format:"search matches=%d seconds=%.3f",m.resultIDs.count,ProcessInfo.processInfo.systemUptime-start))
         m.query="";m.filter()
-        // The same update path as live changes, repeated, to see whether memory keeps growing.
+        // The same path as the Update button, repeated, to see whether memory keeps growing.
         for _ in 0..<5{
             var c=Changes();c.add(m.tree.path(folders[folders.count/2]),0)
             let before=m.tree.version
             m.scan(root,keep:true,changes:c)
             await until(60){m.busy==nil && m.tree.version != before}
-            // Live updates are at least 1.1 seconds apart.
             try? await Task.sleep(for:.milliseconds(1100))
         }
         note(String(format:"incremental seconds=%.3f",m.tree.elapsed));memory("afterUpdates")

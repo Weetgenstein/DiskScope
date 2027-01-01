@@ -15,6 +15,12 @@ import Observation
     var versions=[Job:UUID]()
     var duplicateMinimumKB=1000
     var duplicateTypes=""
+    struct Results:Sendable{var applications:AppResults?,leftovers:[LeftoverRow]?,duplicates:DuplicateResults?,graph:DependencyGraph?,versions=[Job:UUID]()}
+    /// Everything found so far, to keep it with a scan that leaves the screen.
+    var results:Results{
+        get{Results(applications:applications,leftovers:leftovers,duplicates:duplicates,graph:graph,versions:versions)}
+        set{applications=newValue.applications;leftovers=newValue.leftovers;duplicates=newValue.duplicates;graph=newValue.graph;versions=newValue.versions}
+    }
     @ObservationIgnored var token=Control()
     @ObservationIgnored var run=0
     func clear(){stop();applications=nil;leftovers=nil;duplicates=nil;graph=nil;versions=[:];failure=nil}

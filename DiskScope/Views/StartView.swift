@@ -5,8 +5,14 @@ struct StartView:View {
         VStack(spacing:16){
             if model.busy != nil {
                 ProgressView()
-                Text(model.busy?.title ?? "").font(.headline)
+                Text(model.paused ? L("Paused","已暂停"):model.busy?.title ?? "").font(.headline)
                 Text(model.scanRoot).lineLimit(1).truncationMode(.middle).foregroundStyle(.secondary)
+                // Fixed widths: only the digits change while the scan runs.
+                let done=model.progress ?? ScanProgress()
+                HStack(spacing:14){
+                    Label(done.files.formatted(),systemImage:"doc").frame(width:120,alignment:.trailing).accessibilityLabel(L("Files","文件")+" "+done.files.formatted())
+                    Label(String(format:"%.0f s",done.seconds),systemImage:"clock").frame(width:120,alignment:.leading)
+                }.monospacedDigit().foregroundStyle(.secondary).lineLimit(1).accessibilityIdentifier("scanProgress")
                 Button(L("Stop","停止")){model.stop()}
             } else {
                 VStack(alignment:.leading,spacing:12){
@@ -24,7 +30,7 @@ struct StartView:View {
                                 }else{Text(loc.path).foregroundStyle(.secondary)}
                             }
                             Spacer()
-                            Button(L("Scan","扫描")){model.scan(loc.path)}.accessibilityIdentifier("startScan")
+                            Button(L("Scan","扫描")){model.visit(loc.path)}.accessibilityIdentifier("startScan")
                         }.padding(.vertical,8)
                         Divider()
                     }
@@ -40,8 +46,8 @@ struct StartView:View {
                     HStack{
                         Button(L("Scan Folder…","扫描文件夹…"),systemImage:"folder.badge.plus"){model.choose()}.buttonStyle(.borderedProminent)
                         Spacer()
-                        Button(L("Home","个人文件夹")){model.scan(FileManager.default.homeDirectoryForCurrentUser.path)}
-                        Button(L("Applications","应用程序")){model.scan("/Applications")}
+                        Button(L("Home","个人文件夹")){model.visit(FileManager.default.homeDirectoryForCurrentUser.path)}
+                        Button(L("Applications","应用程序")){model.visit("/Applications")}
                     }
                 }.frame(maxWidth:525)
             }
@@ -67,35 +73,51 @@ struct DeniedView:View{
 }
 struct StatusBar:View{
     @Bindable var model:Workspace
+    private var busyTitle:String?{model.paused ? L("Paused","已暂停"):model.busy?.title}
     var body:some View{
         HStack(spacing:9){
-            if model.busy != nil && !model.paused {ProgressView().controlSize(.small).scaleEffect(0.85)}
             if let warning=model.warning {
                 Button{model.revealError(warning)}label:{Image(systemName:"exclamationmark.triangle.fill").foregroundStyle(.orange)}.help(warning)
             }
-            if model.busy==nil,let reason=model.incompleteReason{
-                Button{if model.failed,let warning=model.warning{model.revealError(warning)}else{model.switchPanel(model.tree.errors>0 ? .issues:model.panel)}}label:{
-                    Text(model.verification.title).fontWeight(.medium)+Text(" · "+reason).foregroundStyle(.orange)
-                }.layoutPriority(1).accessibilityIdentifier("state").help(L("Sizes marked ≥ leave out what could not be read.","带 ≥ 的容量不含未能读取的内容。")+(model.tree.errors>0 ? " "+L("Click to see these locations.","点击查看这些位置。"):""))
-            }else{
-                Text(model.paused ? L("Paused","已暂停"):model.busy?.title ?? model.verification.title).fontWeight(.medium).accessibilityIdentifier("state")
-            }
+            // What the app is doing takes the place of the state, so that nothing beside it moves when work starts or ends.
+            state.frame(minWidth:118,alignment:.leading).opacity(busyTitle==nil ? 1:0).accessibilityHidden(busyTitle != nil)
+                .overlay(alignment:.leading){
+                    if let busyTitle{
+                        HStack(spacing:6){
+                            Text(busyTitle).fontWeight(.medium).accessibilityIdentifier("state")
+                            if !model.paused{ProgressView().controlSize(.small).scaleEffect(0.85).frame(width:16,height:16)}
+                        }.fixedSize()
+                    }
+                }
+                .layoutPriority(1)
             if model.loaded {
-                if model.busy != nil && model.verification == .cached{Text(model.verification.title)}
                 Text(model.selectionPath).lineLimit(1).truncationMode(.middle).frame(minWidth:38,maxWidth:.infinity,alignment:.leading).help(model.selectionPath)
+                if model.changed && model.busy==nil{
+                    Text(L("Disk changed","磁盘有变化")).fixedSize()
+                    Button(L("Update","更新")){model.update()}.foregroundStyle(Color.accentColor).fixedSize().accessibilityIdentifier("update")
+                        .help(L("Files changed since this scan. Only the changed folders are read again, or everything if there are too many.","扫描后文件有变化。点击只重新读取有变化的文件夹，变化过多时会完整扫描。"))
+                }
                 if !model.selected.isEmpty {
                     Text("\(model.selected.count) · "+model.units.string(model.totals.disk)).accessibilityIdentifier("selectionSize")
                 }
-                if let gaps=model.tree.errorSummary,model.busy != nil || model.incompleteReason==nil{
+                if let gaps=model.tree.errorSummary,model.incompleteReason==nil{
                     Button{model.switchPanel(.issues)}label:{Label(gaps,systemImage:"exclamationmark.triangle").foregroundStyle(.orange)}.help(L("Click to see these locations.","点击查看这些位置。"))
                 }
                 Label(model.tree.files.formatted(),systemImage:"doc")
                 Label(model.tree.folders.formatted(),systemImage:"folder")
-                if model.busy == .scan && model.tree.elapsed>0{Text("\(Int(Double(model.tree.files)/model.tree.elapsed).formatted())/s")}
                 Text(String(format:"%.2f s",model.tree.elapsed))
             }else{Spacer()}
             if let free=model.free{Text(model.units.string(free)+" "+L("available","可用"))}
         }.font(.system(size:11)).foregroundStyle(.secondary).monospacedDigit().lineLimit(1).buttonStyle(.plain)
         .padding(.horizontal,12).frame(height:27)
+    }
+    @ViewBuilder private var state:some View{
+        if let reason=model.incompleteReason{
+            Button{if model.failed,let warning=model.warning{model.revealError(warning)}else{model.switchPanel(model.tree.errors>0 ? .issues:model.panel)}}label:{
+                Text(model.verification.title).fontWeight(.medium)+Text(" · "+reason).foregroundStyle(.orange)
+            }.accessibilityIdentifier("state").help(L("Sizes marked ≥ leave out what could not be read.","带 ≥ 的容量不含未能读取的内容。")+(model.tree.errors>0 ? " "+L("Click to see these locations.","点击查看这些位置。"):""))
+        }else{
+            Text(model.verification.title).fontWeight(.medium).accessibilityIdentifier("state")
+        }
     }
 }

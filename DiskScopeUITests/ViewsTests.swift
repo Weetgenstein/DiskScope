@@ -33,7 +33,7 @@ final class ViewsTests:XCTestCase{
         try app.press(on:any(app,"zoomIn"))
         try app.press(on:any(app,"mapUp"));XCTAssertTrue(until(4){!self.any(app,"mapUp").isEnabled})
         try app.press("3",[.command]);XCTAssertTrue(until(4){map.label=="Sunburst"});shot(app,"Sunburst")
-        try app.press("4",[.command])
+        try app.press(on:any(app,"applications"))
         let analyze=app.buttons["analyze"].firstMatch;XCTAssertTrue(analyze.waitForExistence(timeout:4))
         try app.press(on:analyze)
         XCTAssertTrue(app.staticTexts["Sample Editor"].firstMatch.waitForExistence(timeout:20));shot(app,"Applications")

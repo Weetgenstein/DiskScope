@@ -953,6 +953,23 @@
         }
       }
     },
+    "Changes on this disk cannot be detected. Rescan to see the current state.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changes on this disk cannot be detected. Rescan to see the current state."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法检测此磁盘上的变化，请重新扫描以查看最新状态。"
+          }
+        }
+      }
+    },
     "Check installations on other drives first. Rebuilding caches may require downloading resources.": {
       "extractionState": "manual",
       "localizations": {
@@ -1463,23 +1480,6 @@
         }
       }
     },
-    "Data Volume": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Data Volume"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "数据卷"
-          }
-        }
-      }
-    },
     "Data an app keeps for its own use. It can mix settings, downloads and personal data.": {
       "extractionState": "manual",
       "localizations": {
@@ -1561,6 +1561,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "取决于加载此文件的程序"
+          }
+        }
+      }
+    },
+    "Disk changed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disk changed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "磁盘有变化"
           }
         }
       }
@@ -1973,6 +1990,23 @@
         }
       }
     },
+    "Files": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Files"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件"
+          }
+        }
+      }
+    },
     "Files changed since the duplicate analysis. Do not rely on that result.": {
       "extractionState": "manual",
       "localizations": {
@@ -2003,6 +2037,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "分析后文件有变化"
+          }
+        }
+      }
+    },
+    "Files changed since this scan. Only the changed folders are read again, or everything if there are too many.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Files changed since this scan. Only the changed folders are read again, or everything if there are too many."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "扫描后文件有变化。点击只重新读取有变化的文件夹，变化过多时会完整扫描。"
           }
         }
       }
@@ -2751,23 +2802,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Linux 卷镜像（ext2、ext3 或 ext4）"
-          }
-        }
-      }
-    },
-    "Live updates unavailable. Rescan to verify.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Live updates unavailable. Rescan to verify."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "无法实时更新，请重新扫描以验证。"
           }
         }
       }
@@ -6457,6 +6491,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "未匹配的缓存"
+          }
+        }
+      }
+    },
+    "Update": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新"
           }
         }
       }

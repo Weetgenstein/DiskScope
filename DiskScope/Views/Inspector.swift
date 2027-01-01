@@ -34,6 +34,8 @@ struct Inspector:View {
     @Bindable var model:Workspace
     @State private var details=FileDetails()
     @State private var insight:Insight?
+    /// The item that details and insight describe.
+    @State private var shown=""
     /// Starting another scan empties the result while this view is still on screen.
     var entry:Item{model.tree.item(model.focus) ?? Item(name:"",info:DSInfo(),parent:-1)}
     var path:String{model.selectionPath}
@@ -85,15 +87,14 @@ struct Inspector:View {
         }
         .accessibilityElement(children:.contain).accessibilityIdentifier("detailsPane")
         .task(id:"\(model.revision):\(model.focus):\(model.analysis.versions.count):\(model.analysis.versions.values.map(\.uuidString).sorted().joined())"){
-            details=FileDetails();insight=nil
+            // A new scan of the same item replaces the rows at once. Clearing them first would move everything below.
+            if shown != path || !model.loaded || model.cachedOnly{details=FileDetails();insight=nil;shown=path}
             // A cached result is shown without touching the scanned folder.
             guard model.loaded,!model.cachedOnly else{return}
             let p=path,a=entry,top=model.focus==0
             let value=await Task.detached(priority:.utility){FileDetails.read(p,a,top:top)}.value
             if Task.isCancelled{return}
             details=value
-            // A scan publishes often. Reading headers again for each snapshot would be wasted work.
-            guard model.busy != .scan else{return}
             let t=model.tree,id=model.focus,apps=model.analysis.applications,graph=model.analysis.graph,units=model.units
             let found=await Task.detached(priority:.utility){Insight.read(t,id,apps:apps,graph:graph,units:units)}.value
             if !Task.isCancelled{insight=found}

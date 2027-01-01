@@ -89,14 +89,21 @@ import XCTest
         defer{_ = chmod(path,0o700)}
         let m=Workspace(isolated:true);defer{m.shutdown()}
         m.scan(path);try await wait("refusal"){m.busy==nil && m.verification == .denied}
-        XCTAssertNil(m.events);XCTAssertNil(m.delayedUpdate);XCTAssertFalse(m.canAnalyze);XCTAssertFalse(m.canTrash);XCTAssertNil(m.notice)
-        var c=Changes();c.add(path+"/x",0);m.changes(c,path);XCTAssertNil(m.delayedUpdate)
+        XCTAssertNil(m.events);XCTAssertFalse(m.canAnalyze);XCTAssertFalse(m.canTrash);XCTAssertNil(m.notice)
+        var c=Changes();c.add(path+"/x",0);m.changes(c,path);XCTAssertFalse(m.changed);m.update();XCTAssertNil(m.busy)
         chmod(path,0o700);m.rescan();try await wait("retry"){m.busy==nil && m.verification == .verified};XCTAssertEqual(m.tree.files,1)
     }
-    func testLiveUpdateAndStop()async throws{
-        let f=try Fixture();try f.write("a")
+    func testChangesAreOnlyReadOnRequest()async throws{
+        let f=try Fixture();try f.write("a");try f.write("sub/b")
         let m=try await open(f);defer{m.shutdown()}
-        try f.write("later");try await wait("live update"){m.tree.lookup(f.url("later").path) != nil && m.busy==nil}
+        let first=m.tree.version
+        XCTAssertFalse(m.changed,"What was there before the scan is not a change")
+        try f.write("sub/later");try await wait("note"){m.changed}
+        try await Task.sleep(for:.seconds(3))
+        XCTAssertEqual(m.tree.version,first,"Nothing is scanned without a request");XCTAssertNil(m.busy);XCTAssertNil(m.tree.lookup(f.url("sub/later").path))
+        m.update();try await wait("update"){m.busy==nil && m.tree.version != first}
+        XCTAssertNotNil(m.tree.lookup(f.url("sub/later").path));XCTAssertEqual(m.verification,.verified)
+        try await Task.sleep(for:.seconds(3));XCTAssertFalse(m.changed,"Changes that were read are not reported again")
         m.shutdown();XCTAssertNil(m.events);XCTAssertNil(m.access.root)
     }
     func testSearchFilterAndSort()async throws{
@@ -140,7 +147,10 @@ import XCTest
         for p in paths{_ = chmod(p,0o700)}
         m.rescan();try await wait("rescan"){m.busy==nil && m.verification == .verified}
         XCTAssertNil(m.incompleteReason)
-        m.rescan();m.stop();XCTAssertEqual(m.incompleteReason,L("scan stopped","扫描已停止"))
+        // Stopping a rescan leaves the earlier result as it was.
+        m.rescan();m.stop();XCTAssertEqual(m.verification,.verified);XCTAssertNil(m.incompleteReason);XCTAssertNotNil(m.events)
+        // A first scan that is stopped has no complete result to show.
+        m.scan(f.url("a").path);m.stop();XCTAssertEqual(m.verification,.incomplete);XCTAssertFalse(m.scanned);XCTAssertNil(m.events)
     }
     func testNameQueryAgreesWithSystemSearch(){
         let names=["Readme.txt","README","résumé.pdf","日本語 Readme","a","","İstanbul","file K.txt","reREADme"]

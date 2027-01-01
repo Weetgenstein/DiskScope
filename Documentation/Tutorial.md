@@ -17,7 +17,9 @@ All pictures show sample files.
 
 1. To try it out, click Home. To see the whole disk, click Scan next to Macintosh HD.
 2. macOS may ask whether DiskScope can read folders such as Documents or Downloads. The choice is yours. If you refuse, the other locations are still scanned.
-3. Wait until the bottom left shows Verified.
+3. Wait for the scan to finish. The bottom left then shows Verified. Only the progress is shown during the scan, and the complete result appears at the end.
+
+A location is scanned once each time DiskScope is open. After scanning Macintosh HD, locations such as Downloads open directly.
 
 Scanning only reads file information. It does not change or delete files.
 
@@ -36,7 +38,8 @@ To see everything at a glance, switch to another view:
 | Columns | ⌘1 | Going through folders level by level |
 | Treemap | ⌘2 | Spotting the largest items. A larger area means more space |
 | Sunburst | ⌘3 | Comparing folders at each level |
-| Applications | ⌘4 | Seeing the total for each app, after you click Analyze |
+
+To see the total for each app, choose Applications under Analysis in the sidebar, then click Analyze.
 
 ![Treemap](images/en/treemap.png)
 
@@ -80,6 +83,9 @@ Until you empty the Trash, the files are still there and you can get them back. 
 
 **Why did emptying the Trash free so little space?**
 The files may still have hard links, clones or system snapshots. The space is freed only when those are gone too. That is why DiskScope shows Reclaimable as a range.
+
+**It shows "Disk changed" at the bottom.**
+Files changed after the scan. DiskScope does not scan again by itself. Click Update next to it for the current state.
 
 **It says "Refresh it first".**
 Files changed after the analysis. Click Refresh above the list and select the items again.

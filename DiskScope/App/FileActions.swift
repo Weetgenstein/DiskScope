@@ -46,7 +46,7 @@ extension Workspace {
     }
     func trashError(_ message:String,_ g:Int){
         guard generation==g else{return}
-        busy=nil;revealError(message);scheduleUpdates()
+        busy=nil;revealError(message)
     }
     func showPlan(_ plan:TrashPlan,_ g:Int){
         guard generation==g else{return}
@@ -55,19 +55,22 @@ extension Workspace {
     func confirmTrash(){
         guard let plan=trashPlan else{return}
         trashPlan=nil;busy = .check
-        let apps=runningApps
+        let apps=runningApps,root=scanRoot,g=generation
         Task.detached(priority:.userInitiated){[weak self] in
             let outcome=plan.executeAfterConfirmation(running:apps)
-            await self?.trashResult(outcome)
+            // The system numbers its change reports a moment later. Without the pause this removal would be noted as an unread change.
+            try? await Task.sleep(for:.milliseconds(500))
+            await self?.trashResult(outcome,plan.targets.map(\.path),root,g)
         }
     }
-    func trashResult(_ result:TrashPlan.Outcome){
-        busy=nil
+    func trashResult(_ result:TrashPlan.Outcome,_ paths:[String],_ root:String,_ g:Int){
+        // Another location may have been opened in the meantime.
+        if generation==g{busy=nil}
         let title=L("Moved to Trash","已移至废纸篓")+" · \(result.moved.count)"
         var message=result.moved.joined(separator:"\n")
         if !result.failed.isEmpty {message+="\n"+L("Stopped. Not moved","操作停止，未移动")+"\n"+result.failed.joined(separator:"\n")}
         notice=Notice(title:title,message:message)
-        rescan()
+        refresh(paths,in:root)
     }
     func permissionSettings(){
         if let url=URL(string:"x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles"){NSWorkspace.shared.open(url)}

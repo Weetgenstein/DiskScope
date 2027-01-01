@@ -1,13 +1,13 @@
 # DiskScope
 
-原生 macOS 磁盘空间分析工具。扫描本地磁盘或文件夹，用多栏、矩形树图、旭日图和应用程序四种视图查看空间去向。默认离线，不自动删除任何文件。
+原生 macOS 磁盘空间分析工具。扫描本地磁盘或文件夹，用多栏、矩形树图和旭日图查看空间去向，并可分析每个应用的占用。默认离线，不自动删除任何文件。
 
 - 系统要求：macOS 14 或更高版本，Apple Silicon。实测环境为 macOS 27.3、M1 Pro。
 - 技术：Swift 6、SwiftUI、AppKit、C（getattrlistbulk）、系统 SQLite。没有第三方依赖。
 
 ## 下载
 
-在 [Releases](https://github.com/Weetgenstein/DiskScope/releases/latest) 下载 `DiskScope-1.0.2.dmg`，打开后把 DiskScope 拖入“应用程序”。
+在 [Releases](https://github.com/Weetgenstein/DiskScope/releases/latest) 下载 `DiskScope-1.0.3.dmg`，打开后把 DiskScope 拖入“应用程序”。
 
 应用没有经过 Apple 公证，第一次打开会被 macOS 拦下。确认安装包来自上面的页面后，打开“系统设置 → 隐私与安全性”，在页面下方点“仍要打开”。也可以按 [BUILD.md](BUILD.md) 自行编译。
 
