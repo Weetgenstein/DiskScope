@@ -41,6 +41,13 @@ struct LibraryResolver{
     var executable:String?
     var inherited=[String]()
     var exists:(String)->Bool={let i=ds_info($0);return i.error==0 && !i.folder}
+    /// Path text left to look up for this file, about 20,000 paths of usual length.
+    /// A crafted file can combine thousands of libraries with thousands of long search paths.
+    final class Allowance{
+        private var left=4_000_000
+        func take(_ size:Int)->Bool{left-=max(200,size);return left>=0}
+    }
+    var allowance=Allowance()
     static func shared(_ path:String)->Bool{path.withCString{_dyld_shared_cache_contains_path($0)}}
     func expand(_ path:String,loader:String)->String?{
         func join(_ base:String,_ token:String)->String{
@@ -53,25 +60,31 @@ struct LibraryResolver{
     func resolve(_ load:MachOImage.Load,in image:MachOImage,at loader:String)->Reference{
         let kind:Reference.Kind=load.kind == .weak ? .weak:load.kind == .reexport ? .reexport:.library
         var result=Reference(source:loader,target:load.path,kind:kind,state:.missing)
+        var spent = !allowance.take(load.path.utf8.count)
         func accept(_ path:String)->Bool{
+            guard !spent else{return false}
             if exists(path){result.resolved=path;result.state=Self.system(path) ? .system:.found;return true}
             if Self.shared(path){result.resolved=path;result.state = .system;return true}
             return false
         }
         if load.path.hasPrefix("@rpath/"){
             let name=String(load.path.dropFirst(7))
-            var tried=[String](),open=false
-            for entry in image.rpaths+inherited{
-                guard let base=expand(entry,loader:loader) else{open=true;continue}
-                let path=lexicalPath(base+"/"+name);tried.append(path)
-                if accept(path){return result}
+            var tried=[String](),more=0,open=false
+            search:for list in [image.rpaths,inherited]{
+                for entry in list{
+                    guard !spent,allowance.take(entry.utf8.count+name.utf8.count) else{spent=true;break search}
+                    guard let base=expand(entry,loader:loader) else{open=true;continue}
+                    let path=lexicalPath(base+"/"+name)
+                    if accept(path){return result}
+                    if tried.count<8{tried.append(path)}else{more+=1}
+                }
             }
             if accept("/usr/lib/swift/"+name){return result}
             // A library can rely on run paths of a program that is not known here.
             if !image.executable && executable==nil || open || tried.isEmpty{
                 result.state = .unresolved
                 result.note=L("Depends on the program that loads this file","取决于加载此文件的程序")
-            }else{result.note=L("Searched","已查找")+" · "+tried.joined(separator:", ")}
+            }else{result.note=L("Searched","已查找")+" · "+tried.joined(separator:", ")+(more>0 ? " +\(more)":"")}
         }else if let path=expand(load.path,loader:loader){
             if accept(path){return result}
             result.note=L("Searched","已查找")+" · "+path
@@ -79,10 +92,15 @@ struct LibraryResolver{
             result.state = .unresolved
             result.note=L("Depends on the program that loads this file","取决于加载此文件的程序")
         }
+        if spent{
+            result.state = .unresolved
+            result.note=L("Not checked. This file lists too many search paths.","未核对，此文件列出的查找路径过多。")
+        }
         if load.kind == .weak && result.state == .missing{result.state = .absentOptional}
         return result
     }
     static func system(_ path:String)->Bool{
-        ["/usr/lib/","/System/","/Library/Apple/"].contains{path.hasPrefix($0)}
+        let path=DataVolume.short(path)
+        return ["/usr/lib/","/System/","/Library/Apple/"].contains{path.hasPrefix($0)}
     }
 }

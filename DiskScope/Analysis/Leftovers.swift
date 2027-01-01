@@ -141,7 +141,9 @@ private extension NSString{
 }
 func lexicalPath(_ raw:String)->String {
     var parts=[Substring]()
-    for part in raw.split(separator:"/"){
+    // Bytes, as the file system sees them. This is also much faster than comparing characters.
+    for piece in raw.utf8.split(separator:47){
+        let part=Substring(piece)
         switch part {
         case ".":continue
         case "..":if !parts.isEmpty{parts.removeLast()}

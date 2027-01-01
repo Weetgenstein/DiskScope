@@ -61,8 +61,9 @@ struct Tree: Sendable {
         while i>=0 {result.append(i);i=nodes[i].next}
         return result
     }
-    func lookup(_ p:String)->Int? {
+    func lookup(_ raw:String)->Int? {
         guard !nodes.isEmpty else{return nil}
+        let p=DataVolume.name(raw,in:root)
         if root==p{return 0}
         let prefix=root=="/" ? "/" : root+"/"
         guard p.hasPrefix(prefix) else{return nil}

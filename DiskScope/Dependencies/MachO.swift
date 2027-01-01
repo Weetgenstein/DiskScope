@@ -12,12 +12,14 @@ struct MachOImage:Sendable,Equatable{
     var executable:Bool{fileType==UInt32(MH_EXECUTE)}
 }
 enum MachO{
+    /// For the whole file, because several architectures can point to the same bytes.
     private static let commandLimit=8*1024*1024
     /// Returns an empty list for files that are not Mach-O. Throws for damaged or changed files.
     static func read(_ file:LocalReader)throws->[MachOImage]{
         guard file.info.size>=28 else{return []}
         let head=try file.read(at:0,count:8)
         let magic=head.number(0,little:false)
+        var left=commandLimit
         if magic==0xcafebabe || magic==0xcafebabf{
             // Java class files share this magic. Their second word is a version number of at least 45.
             let count=Int(head.number(4,little:false)),wide=magic==0xcafebabf,stride=wide ? 32:20
@@ -29,13 +31,13 @@ enum MachO{
                 let offset=wide ? table.wide(base+8):Int64(table.number(base+8,little:false))
                 let size=wide ? table.wide(base+16):Int64(table.number(base+12,little:false))
                 guard offset>0,size>=28,offset<=file.info.size,size<=file.info.size-offset else{throw FileReadError.malformed}
-                if let image=try slice(file,offset,size){result.append(image)}
+                if let image=try slice(file,offset,size,&left){result.append(image)}
             }
             return result
         }
-        return try slice(file,0,file.info.size).map{[$0]} ?? []
+        return try slice(file,0,file.info.size,&left).map{[$0]} ?? []
     }
-    private static func slice(_ file:LocalReader,_ start:Int64,_ size:Int64)throws->MachOImage?{
+    private static func slice(_ file:LocalReader,_ start:Int64,_ size:Int64,_ left:inout Int)throws->MachOImage?{
         let head=try file.read(at:start,count:28)
         let little:Bool,wide:Bool
         switch head.number(0,little:true){
@@ -46,7 +48,8 @@ enum MachO{
         default:return nil
         }
         let count=Int(head.number(16,little:little)),length=Int(head.number(20,little:little)),header=wide ? 32:28
-        guard count<=100_000,length<=commandLimit,Int64(header+length)<=size else{throw FileReadError.malformed}
+        guard count<=100_000,length<=left,Int64(header+length)<=size else{throw FileReadError.malformed}
+        left-=length
         let data=try file.read(at:start+Int64(header),count:length)
         var image=MachOImage(architecture:name(head.number(4,little:little),head.number(8,little:little)),fileType:head.number(12,little:little))
         var position=0
@@ -59,7 +62,8 @@ enum MachO{
                 let offset=Int(data.number(position+8,little:little))
                 guard offset>=12,offset<amount else{throw FileReadError.malformed}
                 let bytes=data[(data.startIndex+position+offset)..<(data.startIndex+position+amount)].prefix{$0 != 0}
-                guard let value=String(bytes:bytes,encoding:.utf8),!value.isEmpty else{throw FileReadError.malformed}
+                // macOS cannot open longer paths either.
+                guard bytes.count<PATH_MAX,let value=String(bytes:bytes,encoding:.utf8),!value.isEmpty else{throw FileReadError.malformed}
                 return value
             }
             switch command{

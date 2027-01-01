@@ -63,6 +63,9 @@ final class DependencyTests:XCTestCase{
         XCTAssertEqual(DependencyAnalyzer.inspect(t,try f.id(shared,t),graph:graph).usedBy.count,2)
         XCTAssertFalse(DependencyAnalyzer.inspect(t,try f.id(shared,t)).indexed)
     }
+    func testLexicalPath(){
+        for (raw,clean) in ["/a/./b//c/":"/a/b/c","/a/../../b/..":"/","a/b":"/a/b","/é/日本/../x":"/é/x","/.../..a":"/.../..a","":"/"]{XCTAssertEqual(lexicalPath(raw),clean,raw)}
+    }
     func testUnknownLoaderIsNotCalledMissing()throws{
         let f=try Fixture()
         try f.write("plug/libalone.dylib",MachOFixture.image(type:6,loads:[(MachOFixture.load,"@rpath/libhost.dylib"),(MachOFixture.load,"@executable_path/libmain.dylib"),(MachOFixture.load,f.url("none.dylib").path)]))
@@ -82,6 +85,38 @@ final class DependencyTests:XCTestCase{
         XCTAssertTrue(try MachO.read(LocalReader(path:f.url("class.dylib").path)).isEmpty)
         XCTAssertTrue(try MachO.read(LocalReader(path:f.url("text.dylib").path)).isEmpty)
         XCTAssertEqual(try DependencyAnalyzer().index(f.scan()).unreadable,2)
+    }
+    /// A small crafted file can name millions of combinations. Real programs list a few dozen search paths.
+    func testCraftedSearchPathsAreLimited()throws{
+        final class Count:@unchecked Sendable{var n=0}
+        func states(_ loads:Int,_ paths:[String])throws->(Int,Set<Reference.State>){
+            let f=try Fixture(),count=Count()
+            try f.write("tool",MachOFixture.image(type:2,loads:(0..<loads).map{(MachOFixture.load,"@rpath/l\($0)")},rpaths:paths))
+            let image=try XCTUnwrap(MachO.read(LocalReader(path:f.url("tool").path)).first)
+            var resolver=LibraryResolver(executable:"/none/tool");resolver.exists={_ in count.n+=1;return false}
+            let found=Set(image.loads.map{resolver.resolve($0,in:image,at:"/none/tool").state})
+            return (count.n,found)
+        }
+        // An unusually large but plausible program is still answered completely.
+        let normal=try states(200,(0..<60).map{"@loader_path/r\($0)"})
+        XCTAssertEqual(normal.0,200*61);XCTAssertEqual(normal.1,[.missing])
+        let crafted=try states(400,(0..<400).map{"@loader_path/r\($0)"})
+        XCTAssertLessThan(crafted.0,30_000);XCTAssertEqual(crafted.1,[.missing,.unresolved],"An unchecked library must not be called missing")
+        // Long paths and paths that cannot be resolved use up the same allowance.
+        let long=try states(300,(0..<300).map{"/"+String(repeating:"a/",count:480)+"\($0)"})
+        XCTAssertLessThan(long.0,6_000);XCTAssertTrue(long.1.contains(.unresolved))
+        XCTAssertEqual(try states(300,(0..<300).map{"@unknown/\($0)"}).1,[.unresolved])
+    }
+    func testOversizedPathsAndRepeatedSlicesAreRefused()throws{
+        let f=try Fixture()
+        try f.write("long",MachOFixture.image(type:2,loads:[(MachOFixture.load,"@rpath/a")],rpaths:["/"+String(repeating:"a",count:5000)]))
+        XCTAssertThrowsError(try MachO.read(LocalReader(path:f.url("long").path)))
+        // Every architecture points to the same three megabytes of commands.
+        let heavy=MachOFixture.image(type:2,loads:(0..<3500).map{(MachOFixture.load,"/"+String(repeating:"b",count:850)+"\($0)")})
+        let count=30;var table=MachOFixture.big(0xcafebabe)+MachOFixture.big(UInt32(count))
+        for _ in 0..<count{table+=MachOFixture.big(0x0100000c)+MachOFixture.big(0)+MachOFixture.big(4096)+MachOFixture.big(UInt32(heavy.count))+MachOFixture.big(12)}
+        try f.write("fat",table+Data(count:4096-table.count)+heavy)
+        XCTAssertThrowsError(try MachO.read(LocalReader(path:f.url("fat").path)))
     }
     func testSystemBinary()throws{
         let images=try MachO.read(LocalReader(path:"/usr/bin/true"))

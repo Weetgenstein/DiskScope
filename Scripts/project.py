@@ -59,7 +59,7 @@ for target,(kind,extension,filetype) in targets.items():
         del settings["PRODUCT_BUNDLE_IDENTIFIER"]
         settings.update(INFOPLIST_FILE="Config/Info.plist",INFOPLIST_KEY_LSApplicationCategoryType="public.app-category.utilities",
             INFOPLIST_KEY_NSPrincipalClass="NSApplication",INFOPLIST_KEY_CFBundleDisplayName="DiskScope",
-            INFOPLIST_KEY_NSHumanReadableCopyright="DiskScope",MARKETING_VERSION="1.0",CURRENT_PROJECT_VERSION="1",
+            INFOPLIST_KEY_NSHumanReadableCopyright="DiskScope",MARKETING_VERSION="1.0.1",CURRENT_PROJECT_VERSION="1",
             INFOPLIST_KEY_NSDesktopFolderUsageDescription="Read file metadata in folders you choose.",
             INFOPLIST_KEY_NSDocumentsFolderUsageDescription="Measure storage in Documents when selected.",
             INFOPLIST_KEY_NSDownloadsFolderUsageDescription="Measure storage in Downloads when selected.",

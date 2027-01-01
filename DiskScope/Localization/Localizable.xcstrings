@@ -3503,6 +3503,23 @@
         }
       }
     },
+    "Not checked. This file lists too many search paths.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not checked. This file lists too many search paths."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未核对，此文件列出的查找路径过多。"
+          }
+        }
+      }
+    },
     "Not flagged": {
       "extractionState": "manual",
       "localizations": {
@@ -5050,6 +5067,23 @@
         }
       }
     },
+    "Sent to": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sent to"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发送到"
+          }
+        }
+      }
+    },
     "Separate copy": {
       "extractionState": "manual",
       "localizations": {
@@ -5896,6 +5930,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "项目已变化或无法验证，请先重新扫描。"
+          }
+        }
+      }
+    },
+    "The key could not be removed and is still in your keychain.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The key could not be removed and is still in your keychain."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法移除密钥，它仍在钥匙串中。"
+          }
+        }
+      }
+    },
+    "The key could not be saved.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The key could not be saved."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法保存密钥。"
           }
         }
       }

@@ -41,7 +41,7 @@ Large Files, Duplicate Files, Leftovers, Caches, Dependencies and Access issues 
 - Leftovers: every item lists evidence, confidence and impact. Possible means you need to check it yourself.
 - Explain This File (⌘E): purpose, origin and the effect of removal, with facts kept apart from guesses.
 
-AI explanations are off by default and can be turned on in Settings. The full text is shown for your approval before each request.
+AI explanations are off by default and can be turned on in Settings. The full text and the server address are shown for your approval before each request.
 
 ## Moving to the Trash
 

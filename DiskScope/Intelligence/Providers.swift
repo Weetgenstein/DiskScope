@@ -51,7 +51,7 @@ struct AIRequest:Equatable,Sendable{
         if sharing.name{lines.append("Name: "+node.name)}
         if sharing.application && e.ownerConfidence != .unknown{lines.append("Owner (\(e.ownerConfidence)): "+e.owner)}
         if sharing.path{
-            var path=t.path(id)
+            var path=DataVolume.short(t.path(id))
             if path==home{path="~"}else if path.hasPrefix(home+"/"){path="~"+path.dropFirst(home.count)}
             lines.append("Path: "+path)
         }
@@ -128,12 +128,20 @@ struct ServerProvider:ExplanationProvider{
         http.setValue("application/json",forHTTPHeaderField:"Content-Type")
         if let key,!key.isEmpty{http.setValue("Bearer "+key,forHTTPHeaderField:"Authorization")}
         let guardian=RedirectBlocker(),session=URLSession(configuration:.ephemeral,delegate:guardian,delegateQueue:nil)
-        defer{session.finishTasksAndInvalidate()}
-        let (data,response)=try await session.data(for:http)
+        defer{session.invalidateAndCancel()}
+        let (stream,response)=try await session.bytes(for:http)
         guard let status=(response as? HTTPURLResponse)?.statusCode else{throw AIFailure.emptyAnswer}
         if (300..<400).contains(status){throw AIFailure.redirected}
         guard (200..<300).contains(status) else{throw AIFailure.http(status)}
-        guard data.count<2_000_000,let object=try? JSONSerialization.jsonObject(with:data) as? [String:Any],
+        // Read only as much as a real answer can need, so a faulty server cannot fill the memory.
+        let limit=2_000_000
+        guard response.expectedContentLength<limit else{throw AIFailure.emptyAnswer}
+        var data=Data()
+        for try await byte in stream{
+            guard data.count<limit else{throw AIFailure.emptyAnswer}
+            data.append(byte)
+        }
+        guard let object=try? JSONSerialization.jsonObject(with:data) as? [String:Any],
             let choice=(object["choices"] as? [[String:Any]])?.first,let message=choice["message"] as? [String:Any],
             let text=(message["content"] as? String)?.trimmingCharacters(in:.whitespacesAndNewlines),!text.isEmpty else{throw AIFailure.emptyAnswer}
         return AIAnswer(text:text,provider:title)
@@ -145,6 +153,9 @@ private final class RedirectBlocker:NSObject,URLSessionTaskDelegate,Sendable{
 /// The key is stored in the login keychain only, never in preferences, the index or logs.
 struct KeyStore:Sendable{
     var service="local.diskscope.DiskScope.ai"
+    var update:@Sendable (CFDictionary,CFDictionary)->OSStatus={SecItemUpdate($0,$1)}
+    var add:@Sendable (CFDictionary)->OSStatus={SecItemAdd($0,nil)}
+    var delete:@Sendable (CFDictionary)->OSStatus={SecItemDelete($0)}
     private var query:[String:Any]{[kSecClass as String:kSecClassGenericPassword,kSecAttrService as String:service,kSecAttrAccount as String:"api-key"]}
     func read()->String?{
         var q=query,value:CFTypeRef?
@@ -153,12 +164,14 @@ struct KeyStore:Sendable{
         return String(data:data,encoding:.utf8)
     }
     var exists:Bool{SecItemCopyMatching(query as CFDictionary,nil)==errSecSuccess}
-    @discardableResult func write(_ key:String)->Bool{
-        SecItemDelete(query as CFDictionary)
-        guard !key.isEmpty else{return true}
+    /// An empty text removes the key. False means the keychain kept its previous content.
+    func write(_ key:String)->Bool{
+        if key.isEmpty{return [errSecSuccess,errSecItemNotFound].contains(delete(query as CFDictionary))}
+        let value=Data(key.utf8),status=update(query as CFDictionary,[kSecValueData as String:value] as CFDictionary)
+        guard status==errSecItemNotFound else{return status==errSecSuccess}
         var q=query
-        q[kSecValueData as String]=Data(key.utf8);q[kSecAttrAccessible as String]=kSecAttrAccessibleWhenUnlockedThisDeviceOnly
-        return SecItemAdd(q as CFDictionary,nil)==errSecSuccess
+        q[kSecValueData as String]=value;q[kSecAttrAccessible as String]=kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+        return add(q as CFDictionary)==errSecSuccess
     }
 }
 struct AISettings:Equatable,Sendable{
@@ -175,6 +188,15 @@ struct AISettings:Equatable,Sendable{
         s.externalAddress=d.string(forKey:"aiExternalAddress") ?? ""
         s.externalModel=d.string(forKey:"aiExternalModel") ?? ""
         return s
+    }
+    /// The server a request goes to, shown before it is sent.
+    var destination:String?{
+        func line(_ address:String,_ model:String)->String{address.trimmingCharacters(in:.whitespaces)+" · "+model}
+        switch kind{
+        case .off,.apple:return nil
+        case .local:return line(localAddress,localModel)
+        case .external:return line(externalAddress,externalModel)
+        }
     }
     func save(_ d:UserDefaults = .standard){
         d.set(kind.rawValue,forKey:"aiKind");d.set(localAddress,forKey:"aiLocalAddress");d.set(localModel,forKey:"aiLocalModel")

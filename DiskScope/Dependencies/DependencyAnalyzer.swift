@@ -106,7 +106,7 @@ struct DependencyAnalyzer:Sendable{
         if let graph{
             report.indexed=true
             let prefix=path+"/"
-            let keys=Set([path,(try? canonical(path)) ?? path])
+            let keys=Set([path,DataVolume.name((try? canonical(path)) ?? path,in:t.root)])
             var users=keys.flatMap{graph.incoming[$0] ?? []}
             if node.info.folder{
                 for (key,value) in graph.incoming where key.hasPrefix(prefix){users+=value.filter{!$0.source.hasPrefix(prefix)}}
@@ -156,7 +156,7 @@ struct DependencyAnalyzer:Sendable{
             if r.state == .missing{graph.broken.append(r)}
             guard let to=r.resolved,r.state == .found else{return}
             // Symbolic links such as Current in frameworks lead to the same file.
-            graph.incoming[(try? Self.canonical(to)) ?? to,default:[]].append(r)
+            graph.incoming[DataVolume.name((try? Self.canonical(to)) ?? to,in:t.root),default:[]].append(r)
         }
         for (n,i) in files.enumerated(){
             guard control.ready() else{throw ScanFailure.cancelled}

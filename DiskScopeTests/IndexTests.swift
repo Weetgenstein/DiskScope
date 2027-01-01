@@ -46,6 +46,16 @@ final class IndexTests:XCTestCase{
         let token=Control();token.cancel()
         XCTAssertThrowsError(try cache.connect().save(try Scanner().scan(root),control:token))
     }
+    func testFailedReplacementLeavesNothingBehind()throws{
+        let f=try Fixture();try f.write("tree/a/b")
+        let t=try Scanner().scan(f.url("tree").path),cache=Cache(folder:f.url("index"))
+        try f.write("index/current-v3.sqlite",Data(repeating:65,count:9000))
+        let token=Control();token.cancel()
+        for _ in 0..<2{XCTAssertThrowsError(try cache.update(t,token))}
+        XCTAssertEqual(try f.fm.contentsOfDirectory(atPath:cache.folder.path),["current-v3.sqlite"])
+        try cache.update(t,Control())
+        XCTAssertEqual(try f.fm.contentsOfDirectory(atPath:cache.folder.path),["current-v3.sqlite"]);XCTAssertEqual(try cache.connect().load()?.nodes.count,t.nodes.count)
+    }
     func testErrorsSurviveReload()throws{
         let f=try Fixture()
         try f.write("tree/closed/x");try f.write("tree/skipped/y");try f.write("tree/z")

@@ -107,7 +107,7 @@ struct Scanner {
         }
         var namedDirs=[UInt64:Int]()
         if old==nil,let names{for i in names.nodes.indices where names.nodes[i].first>=0{namedDirs[names.nodes[i].info.ino]=i}}
-        let names=names,named=namedDirs
+        let names=names,named=namedDirs,skip=skip.map{DataVolume.name($0,in:path)}
         let pool=ReaderPool(),control=control,method=method,known=oldDirs
         if !oldDirs.isEmpty{t.origin=old?.version}
         // A changed folder also has new dates. They are listed in its parent, which may be unchanged itself.

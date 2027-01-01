@@ -11,10 +11,13 @@ struct Changes:Sendable {
 final class Events {
     private var stream:FSEventStreamRef?
     private let deliver:(Changes)->Void
-    init?(_ root:String,skip:String,receive:@escaping(Changes)->Void){
+    init?(_ root:String,skip own:String,receive:@escaping(Changes)->Void){
+        let skip=DataVolume.short(own)
         deliver={changes in
             var c=changes
-            c.paths=c.paths.filter{!$0.hasPrefix(skip+"/") && $0 != skip}
+            c.paths=c.paths.filter{let p=DataVolume.short($0);return !p.hasPrefix(skip+"/") && p != skip}
+            // The system reports the short names, also for a folder opened through the data volume.
+            if DataVolume.contains(root){c.paths=Set(c.paths.map(DataVolume.long))}
             if c.all || !c.paths.isEmpty {receive(c)}
         }
         var ctx=FSEventStreamContext(version:0,info:Unmanaged.passUnretained(self).toOpaque(),retain:nil,release:nil,copyDescription:nil)

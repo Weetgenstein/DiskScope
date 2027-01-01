@@ -43,6 +43,33 @@ final class IntelligenceTests:XCTestCase{
         XCTAssertTrue(open.message.contains("Name: "+name));XCTAssertTrue(open.message.contains("Path: ~/Library"));XCTAssertTrue(open.message.contains("Claude"))
         XCTAssertFalse(open.message.contains(f.dir.path))
     }
+    func testRequestFromTheDataVolumeHidesTheAccount()throws{
+        let f=try Fixture();try f.write("x.txt")
+        let root="/System/Volumes/Data"+f.dir.path
+        guard ds_info(root).error==0 else{throw XCTSkip("No separate data volume on this system")}
+        let t=try Scanner().scan(root),id=try XCTUnwrap(t.lookup(root+"/x.txt"))
+        XCTAssertTrue(AIRequest.build(t,id,FileExplainer.explain(t,id),AISharing(path:true),chinese:false,home:f.dir.path).message.contains("Path: ~/x.txt"))
+    }
+    func testDestinationIsNamed(){
+        var s=AISettings();XCTAssertNil(s.destination)
+        s.kind = .apple;XCTAssertNil(s.destination)
+        s.kind = .local;s.localModel="m";XCTAssertEqual(s.destination,"http://localhost:11434/v1/chat/completions · m")
+        s.kind = .external;s.externalAddress=" https://ai.example/v1 ";s.externalModel="big";XCTAssertEqual(s.destination,"https://ai.example/v1 · big")
+    }
+    /// Stand-ins for the keychain, so the real one is not touched.
+    func testKeychainFailuresAreReported(){
+        final class Calls:@unchecked Sendable{var list=[String]()}
+        let calls=Calls()
+        func store(_ update:OSStatus,_ add:OSStatus,_ delete:OSStatus)->KeyStore{
+            calls.list=[]
+            return KeyStore(service:"test",update:{_,_ in calls.list.append("update");return update},add:{_ in calls.list.append("add");return add},delete:{_ in calls.list.append("delete");return delete})
+        }
+        XCTAssertFalse(store(0,0,errSecAuthFailed).write(""));XCTAssertTrue(store(0,0,errSecItemNotFound).write(""));XCTAssertTrue(store(0,0,errSecSuccess).write(""))
+        XCTAssertTrue(store(errSecSuccess,errSecAuthFailed,0).write("k"));XCTAssertEqual(calls.list,["update"])
+        XCTAssertTrue(store(errSecItemNotFound,errSecSuccess,0).write("k"));XCTAssertEqual(calls.list,["update","add"])
+        // A refused replacement keeps the old key instead of deleting it first.
+        XCTAssertFalse(store(errSecAuthFailed,errSecSuccess,0).write("k"));XCTAssertEqual(calls.list,["update"])
+    }
     func testOfflineDefaultAndAddressRules()async throws{
         let suite="DiskScope-test-"+UUID().uuidString,d=try XCTUnwrap(UserDefaults(suiteName:suite));defer{d.removePersistentDomain(forName:suite)}
         XCTAssertEqual(AISettings.load(d).kind,.off)

@@ -7,7 +7,7 @@
 
 ## 下载
 
-在 [Releases](https://github.com/Weetgenstein/DiskScope/releases/latest) 下载 `DiskScope-1.0.dmg`，打开后把 DiskScope 拖入“应用程序”。
+在 [Releases](https://github.com/Weetgenstein/DiskScope/releases/latest) 下载 `DiskScope-1.0.1.dmg`，打开后把 DiskScope 拖入“应用程序”。
 
 应用没有经过 Apple 公证，第一次打开会被 macOS 拦下。确认安装包来自上面的页面后，打开“系统设置 → 隐私与安全性”，在页面下方点“仍要打开”。也可以按 [BUILD.md](BUILD.md) 自行编译。
 

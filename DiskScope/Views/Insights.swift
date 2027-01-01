@@ -112,6 +112,7 @@ struct AISheet:View{
         return VStack(alignment:.leading,spacing:11){
             Label(L("Ask AI about this item","向 AI 询问此项目"),systemImage:"text.bubble").font(.title3.bold())
             Text(model.ai.kind.leavesMac ? L("The text below is sent to an external service over the internet. File contents are never included.","下方文字将通过网络发送给外部服务，绝不包含文件内容。"):L("The text below is processed on this Mac. File contents are never included.","下方文字在本机处理，绝不包含文件内容。")).foregroundStyle(model.ai.kind.leavesMac ? Color.orange:Color.secondary).fixedSize(horizontal:false,vertical:true)
+            if let server=model.ai.destination{Text(L("Sent to","发送到")+" · "+server).font(.callout).textSelection(.enabled).fixedSize(horizontal:false,vertical:true).accessibilityIdentifier("aiDestination")}
             HStack(spacing:16){
                 Toggle(L("Include name","包含名称"),isOn:$sharing.name);Toggle(L("Include app","包含所属应用"),isOn:$sharing.application);Toggle(L("Include path","包含路径"),isOn:$sharing.path)
             }.disabled(task != nil || answer != nil)
@@ -147,6 +148,7 @@ struct AIPreferences:View{
     @Bindable var model:Workspace
     @State private var key=""
     @State private var saved=false
+    @State private var failure:String?
     var body:some View{
         Form{
             Picker(L("AI explanations","AI 解释"),selection:$model.ai.kind){ForEach(AIKind.allCases){Text($0.title).tag($0)}}
@@ -160,11 +162,18 @@ struct AIPreferences:View{
                 TextField(L("Address","地址"),text:$model.ai.externalAddress,prompt:Text(verbatim:"https://"));TextField(L("Model","模型"),text:$model.ai.externalModel)
                 SecureField(saved ? L("API key saved. Type to replace it.","API 密钥已保存，输入可替换。"):L("API key","API 密钥"),text:$key)
                 HStack{
-                    Button(L("Save Key","保存密钥")){saved=KeyStore().write(key) && !key.isEmpty;key=""}.disabled(key.isEmpty)
-                    Button(L("Remove Key","移除密钥")){KeyStore().write("");saved=false}.disabled(!saved)
+                    Button(L("Save Key","保存密钥")){store(key)}.disabled(key.isEmpty)
+                    Button(L("Remove Key","移除密钥")){store("")}.disabled(!saved)
                 }
+                if let failure{Label(failure,systemImage:"exclamationmark.triangle").foregroundStyle(.orange)}
                 Text(L("The key is kept in your keychain. Every request shows its full text and is sent only after you confirm it.","密钥保存在钥匙串中。每次请求都会显示完整内容，经你确认后才发送。")).foregroundStyle(.secondary)
             }
-        }.formStyle(.grouped).onChange(of:model.ai){model.ai.save()}.task(id:model.ai.kind){if model.ai.kind == .external{saved=KeyStore().exists}}
+        }.formStyle(.grouped).onChange(of:model.ai){model.ai.save()}.task(id:model.ai.kind){failure=nil;if model.ai.kind == .external{saved=KeyStore().exists}}
+    }
+    private func store(_ text:String){
+        let keychain=KeyStore(),done=keychain.write(text)
+        failure=done ? nil:text.isEmpty ? L("The key could not be removed and is still in your keychain.","无法移除密钥，它仍在钥匙串中。"):L("The key could not be saved.","无法保存密钥。")
+        saved=keychain.exists
+        if done{key=""}
     }
 }

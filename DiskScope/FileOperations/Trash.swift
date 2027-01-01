@@ -32,8 +32,7 @@ struct TrashPlan:Sendable {
         return plan
     }
     static func protected(_ path:String)->Bool{
-        let prefix="/System/Volumes/Data"
-        let p=path.hasPrefix(prefix+"/") ? String(path.dropFirst(prefix.count)):path
+        let p=DataVolume.short(path)
         let home=FileManager.default.homeDirectoryForCurrentUser.path
         let reserved=["/","/Applications","/Users","/Volumes","/Library","/private","/private/var","/private/tmp",home,home+"/Library",home+"/Desktop",home+"/Documents",home+"/Downloads",home+"/Pictures",home+"/Movies",home+"/Music"]
         if reserved.contains(p) || !p.hasPrefix("/") || p.split(separator:"/").count<2 {return true}
@@ -41,12 +40,17 @@ struct TrashPlan:Sendable {
         return ["/System","/usr","/bin","/sbin","/dev","/cores","/private/etc","/private/var/db","/private/var/root","/private/var/vm","/Library/Apple","/Library/Extensions"].contains(where:{p==$0 || p.hasPrefix($0+"/")})
     }
     func check(_ id:Int)throws->Target{
-        let path=tree.path(id)
-        if Self.protected(path) || (!privateDirectory.isEmpty && (path==privateDirectory || path.hasPrefix(privateDirectory+"/") || privateDirectory.hasPrefix(path+"/"))) {
+        let path=tree.path(id),here=DataVolume.short(path)
+        // True when one location is the other or lies inside it, under either name of the data volume.
+        func overlaps(_ other:String)->Bool{
+            let other=DataVolume.short(other)
+            return here==other || here.hasPrefix(other+"/") || other.hasPrefix(here+"/")
+        }
+        if Self.protected(path) || !privateDirectory.isEmpty && overlaps(privateDirectory) {
             throw SafetyError(L("Protected system or application location.","系统或应用保护位置。")+" "+path)
         }
         let a=tree.nodes[id]
-        if running.contains(where:{$0==path || $0.hasPrefix(path+"/") || path.hasPrefix($0+"/")}) {
+        if running.contains(where:overlaps) {
             throw SafetyError(L("Part of a running app. Quit it first.","项目属于正在运行的应用，请先退出应用。")+" "+path)
         }
         let changed=L("The item changed or cannot be verified. Rescan first.","项目已变化或无法验证，请先重新扫描。")
@@ -87,20 +91,23 @@ struct TrashPlan:Sendable {
         return Target(id:id,path:path,risks:risk.sorted())
     }
     // Only the confirmation action in the UI can call this method. Stop at the first failure.
-    func executeAfterConfirmation(running:[String]) -> Outcome{
+    func executeAfterConfirmation(running:[String],move:(URL)throws->Void={try FileManager.default.trashItem(at:$0,resultingItemURL:nil)}) -> Outcome{
         var result=Outcome()
         var fresh=self;fresh.running=running
         do{
-            for target in targets {
+            func verify(_ target:Target)throws{
                 let now=try fresh.check(target.id)
                 guard now.path==target.path,now.risks==target.risks else{throw SafetyError(L("The risk assessment changed. Review the selection again.","风险发生变化，请重新核对选区。"))}
             }
+            // Nothing is moved unless every item passes.
+            for target in targets{try verify(target)}
             for target in targets{
+                // Checking and moving the other items took time, so the contents are checked again.
+                if targets.count>1{try verify(target)}
                 let before=tree.nodes[target.id].info
                 let path=target.path
                 guard tree.path(target.id)==path,before.same(ds_info(path)) else{throw SafetyError(L("Changed before moving","移动前项目发生变化")+" "+path)}
-                var resulting:NSURL?
-                try FileManager.default.trashItem(at:URL(fileURLWithPath:path,isDirectory:before.folder),resultingItemURL:&resulting)
+                try move(URL(fileURLWithPath:path,isDirectory:before.folder))
                 result.moved.append(path)
             }
         }catch{

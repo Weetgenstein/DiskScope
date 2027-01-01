@@ -145,8 +145,14 @@ struct Cache:Sendable {
         for old in ["current-v1.sqlite","current-v2.sqlite"]{unlink(folder.appendingPathComponent(old).path)}
         do{_=try connect().save(tree,control:control)}catch is IndexFailure{
             let temp=folder.appendingPathComponent(UUID().uuidString).path
-            _=try StorageIndex(temp).save(tree,control:control)
-            guard rename(temp,file)==0 else{throw IndexFailure.database}
+            do{
+                _=try StorageIndex(temp).save(tree,control:control)
+                guard rename(temp,file)==0 else{throw IndexFailure.database}
+            }catch{
+                // A full disk or a cancelled scan must not leave a partial copy behind.
+                for end in ["","-journal"]{unlink(temp+end)}
+                throw error
+            }
         }
     }
 }

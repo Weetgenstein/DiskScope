@@ -122,13 +122,23 @@ final class ScenarioTests:XCTestCase{
         }
         XCTAssertEqual(other.received,"")
     }
+    func testEndlessAnswerIsCutOff()async throws{
+        let server=try StubServer(reply:"",endless:true);defer{server.stop()};let port=try await server.start()
+        do{_=try await ServerProvider(kind:.local,address:"http://localhost:\(port)/",model:"m",key:nil).answer(AIRequest(instructions:"",message:""));XCTFail()}
+        catch{XCTAssertEqual(error as? AIFailure,.emptyAnswer)}
+        XCTAssertLessThan(server.sent,40,"Megabytes taken from the server")
+    }
 }
 /// Answers one request on the loopback interface.
 final class StubServer:@unchecked Sendable{
     private let listener:NWListener,reply:String,status:String,lock=NSLock()
-    private var text=""
+    private var text="",megabytes=0
+    private let endless:Bool
+    /// Megabytes accepted by the other side when the answer has no end. The server gives up at 200.
+    var sent:Int{lock.withLock{megabytes}}
     var received:String{lock.withLock{text}}
-    init(reply:String,status:String="200 OK")throws{
+    init(reply:String,status:String="200 OK",endless:Bool=false)throws{
+        self.endless=endless
         let options=NWParameters.tcp;options.requiredInterfaceType = .loopback
         listener=try NWListener(using:options);self.reply=reply;self.status=status
     }
@@ -153,7 +163,15 @@ final class StubServer:@unchecked Sendable{
             let need=parts[0].lowercased().components(separatedBy:"content-length: ").dropFirst().first.flatMap{Int($0.prefix{$0.isNumber})} ?? 0
             guard parts.count>1,parts.dropFirst().joined(separator:"\r\n\r\n").utf8.count>=need || end else{if !end{receive(c,all)};return}
             lock.withLock{text=s}
+            if endless{
+                c.send(content:Data("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nConnection: close\r\n\r\n".utf8),completion:.contentProcessed{[self] _ in flood(c)});return
+            }
             c.send(content:Data("HTTP/1.1 \(status)\r\nContent-Type: application/json\r\nContent-Length: \(reply.utf8.count)\r\nConnection: close\r\n\r\n\(reply)".utf8),completion:.contentProcessed{_ in c.cancel()})
         }
+    }
+    private func flood(_ c:NWConnection){
+        c.send(content:Data(repeating:32,count:1_000_000),completion:.contentProcessed{[self] error in
+            if error==nil,lock.withLock({megabytes+=1;return megabytes})<200{flood(c)}else{c.cancel()}
+        })
     }
 }

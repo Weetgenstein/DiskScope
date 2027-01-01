@@ -111,7 +111,8 @@ struct ApplicationAnalyzer:Sendable{
                 for k in paths[key] ?? []{attach(i,k,role,.probable,L("Known location for bundle","已知应用目录规则")+" · "+apps[k].bundleID+" / "+a.name)}
             }
             if role == .launch,let meta=LocalReader.plist(path),let exec=Self.program(meta) {
-                for (k,app) in apps.enumerated() where exec.hasPrefix((app.outside ?? t.path(app.id))+"/"){
+                let short=DataVolume.short(exec)
+                for (k,app) in apps.enumerated() where short.hasPrefix(DataVolume.short(app.outside ?? t.path(app.id))+"/"){
                     attach(i,k,role,.confirmed,"Program · "+exec)
                 }
             }

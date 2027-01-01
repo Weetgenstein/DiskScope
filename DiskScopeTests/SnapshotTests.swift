@@ -53,6 +53,8 @@ import XCTest
         if let insight=m.selected.first.map({Insight.read(m.tree,$0,apps:m.analysis.applications,graph:m.analysis.graph,units:m.units)}){
             XCTAssertEqual(insight.owners.first?.bundleID,"org.sample.editor")
             try await render("ai",AISheet(model:m,id:m.focus,explanation:insight.explanation),CGSize(width:600,height:480))
+            m.ai=AISettings(kind:.external,externalAddress:"https://ai.example.com/v1/chat/completions",externalModel:"demo-model")
+            try await render("ai-external",AISheet(model:m,id:m.focus,explanation:insight.explanation),CGSize(width:600,height:500))
         }
     }
     func testIncompleteStatusInBothLanguages()async throws{
