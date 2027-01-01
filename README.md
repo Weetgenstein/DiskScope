@@ -5,9 +5,15 @@
 - 系统要求：macOS 14 或更高版本，Apple Silicon。实测环境为 macOS 27.3、M1 Pro。
 - 技术：Swift 6、SwiftUI、AppKit、C（getattrlistbulk）、系统 SQLite。没有第三方依赖。
 
+## 下载
+
+在 [Releases](https://github.com/Weetgenstein/DiskScope/releases/latest) 下载 `DiskScope-1.0.dmg`，打开后把 DiskScope 拖入“应用程序”。
+
+应用没有经过 Apple 公证，第一次打开会被 macOS 拦下。确认安装包来自上面的页面后，打开“系统设置 → 隐私与安全性”，在页面下方点“仍要打开”。也可以按 [BUILD.md](BUILD.md) 自行编译。
+
 ## 开始使用
 
-1. 按 [BUILD.md](BUILD.md) 编译，然后打开 `Dist/DiskScope.app`。
+1. 打开 DiskScope。
 2. 选择磁盘或文件夹，或把文件夹拖进窗口。
 3. macOS 询问文件访问权限时，由你决定是否允许。
 
@@ -33,3 +39,7 @@ Benchmarks/           基准程序
 Scripts/              工程生成、签名核验、基准、打包脚本
 Config/               签名与 Info.plist 配置
 ```
+
+## 许可证
+
+[MIT](LICENSE)

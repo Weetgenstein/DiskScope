@@ -16,7 +16,8 @@
 
 ```bash
 ./compile.sh release && Scripts/install.sh   # 安装到 Dist/DiskScope.app
-Scripts/package.sh                           # 生成 Dist/DiskScope.dmg
+Scripts/package.sh                           # 生成 Dist/DiskScope.dmg，仅供自己使用，签名含开发者身份
+Scripts/release.sh                           # 生成供公开下载的 Dist/DiskScope-<版本>.dmg，不含开发者身份
 ```
 
 `install.sh` 始终使用同一路径，并确认签名要求没有变化。运行前请先退出已打开的 DiskScope。
