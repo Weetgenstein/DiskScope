@@ -97,6 +97,11 @@ struct FileExplainer:Sendable{
             e.impact=L("Unknown. The contents may be unique.","未知，内容可能是唯一的。")
             e.uncertainty.append(L("The purpose could not be determined.","无法确定用途。"))
         }
+        if role == .cache,node.info.folder,e.regenerable==true,t.holdsPersonalData(id){
+            e.regenerable=nil;e.advice = .review
+            e.impact+=" "+L("May contain personal data, profiles, bookmarks, saved games, chat or trading settings. Loss may be permanent.","可能含个人资料、书签、游戏存档、聊天记录或交易设置，遗失后可能无法恢复。")
+            guess(L("Profile or database detected","发现个人资料或数据库"))
+        }
         if let title=signature?.title{
             fact(L("File header","文件头")+" · "+title)
             if role==nil && signature != .empty && !node.info.link && !node.placeholder && !system{e.what=title}

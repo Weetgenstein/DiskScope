@@ -34,6 +34,8 @@ enum StorageRole:String,Sendable,CaseIterable {
     }
     static func classify(_ a:Item,default fallback:Self)->Self{
         let s=a.name.lowercased()
+        // Such as Cache.db, which macOS creates for many apps.
+        if ["sqlite","db","sqlite3"].contains(a.ext) && s.contains("cache"){return .cache}
         if ["qcow2","vmdk","vdi","pvm","vhdx","vhd","sparsebundle"].contains(a.ext) || ["rootfs.img","docker.raw","disk.img","virtual machines","vm","vms"].contains(s){return .virtualMachine}
         if ["cache","caches","gpucache","code cache","httpstorages","cachestorage","webcache"].contains(s){return .cache}
         if ["preferences","settings"].contains(s) || a.ext=="plist" {return .preferences}
@@ -44,6 +46,19 @@ enum StorageRole:String,Sendable,CaseIterable {
         if ["resources","steamapps","downloads","content","assets"].contains(s){return .resources}
         if ["userdata","user data","default","profiles","saves","documents","chat","bookmarks","history","wallet","local storage","indexeddb","databases"].contains(s) || ["sqlite","db","sqlite3","keychain-db"].contains(a.ext){return .user}
         return fallback
+    }
+}
+extension Tree{
+    /// Looks for personal data at any depth of a cache. Names that caches also use for plain subfolders,
+    /// such as Default, Profiles or Databases, are not enough by themselves. What they hold decides.
+    func holdsPersonalData(_ folder:Int)->Bool{
+        var stack=children(folder)
+        while let i=stack.popLast(){
+            let n=nodes[i]
+            if StorageRole.classify(n,default:.cache) == .user && !["default","profiles","documents","databases"].contains(n.name.lowercased()){return true}
+            if n.info.folder{stack+=children(i)}
+        }
+        return false
     }
 }
 struct Association:Identifiable,Sendable{

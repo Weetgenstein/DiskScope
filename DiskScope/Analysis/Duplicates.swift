@@ -38,7 +38,21 @@ struct DuplicateAnalyzer:Sendable{
                 sha.update(data:try f.read(at:pos,count:count));pos+=Int64(count)
             }
         }
-        try f.verify();return Data(sha.finalize())
+        // The shown checksum covers the data only, like other tools. A resource fork extends the key used for grouping.
+        var key=Data(sha.finalize()),fork=SHA256()
+        let size=try f.forkSize()
+        if size>0{
+            if sample && n>12288{withUnsafeBytes(of:size){fork.update(bufferPointer:$0)}}
+            else{try forkBlocks(size){fork.update(data:try f.fork(at:$0,count:$1))}}
+            key.append(contentsOf:fork.finalize())
+        }
+        try f.verify();return key
+    }
+    private func forkBlocks(_ size:Int,_ read:(Int,Int)throws->Void)throws{
+        for at in stride(from:0,to:size,by:1024*1024){
+            guard control.ready() else{throw ScanFailure.cancelled}
+            try read(at,min(1024*1024,size-at))
+        }
     }
     private func compare(_ lhs:LocalReader,_ rhs:LocalReader)throws->Bool{
         guard lhs.info.size==rhs.info.size else{return false}
@@ -49,7 +63,11 @@ struct DuplicateAnalyzer:Sendable{
             guard try lhs.read(at:index,count:n)==rhs.read(at:index,count:n) else{return false}
             index+=Int64(n)
         }
-        try lhs.verify();try rhs.verify();return true
+        let size=try lhs.forkSize()
+        guard try rhs.forkSize()==size else{return false}
+        var same=true
+        try forkBlocks(size){if same,try lhs.fork(at:$0,count:$1) != rhs.fork(at:$0,count:$1){same=false}}
+        try lhs.verify();try rhs.verify();return same
     }
     static func risk(_ path:String)->String?{
         let terms=[".app/","/frameworks/","/office","microsoft","ibkr","ib gateway","trader workstation","/jre/","/jbr/","/jdk","/python","anaconda","miniconda","/envs/","/node_modules/","/developer/","/lib/","/cellar/"]
@@ -89,7 +107,7 @@ struct DuplicateAnalyzer:Sendable{
                         linkedAlready.insert(i)
                     }
                 }
-                return DuplicateGroup(members:items,hardLinks:links,clones:Set(cloneIDs.values.filter{$0.count>1}.flatMap{$0}),contexts:contexts,digest:digest?.map{String(format:"%02x",$0)}.joined(),bytes:size)
+                return DuplicateGroup(members:items,hardLinks:links,clones:Set(cloneIDs.values.filter{$0.count>1}.flatMap{$0}),contexts:contexts,digest:digest?.prefix(32).map{String(format:"%02x",$0)}.joined(),bytes:size)
             }
             if unique.count>1{
                 var samples=[Data:[Int]]()

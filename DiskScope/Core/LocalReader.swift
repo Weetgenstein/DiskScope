@@ -30,6 +30,19 @@ final class LocalReader {
         }
         return data
     }
+    /// Size of the resource fork, a second content that some Mac files have. Files compressed by macOS hide their own.
+    func forkSize()throws->Int{
+        let n=fgetxattr(fd,XATTR_RESOURCEFORK_NAME,nil,0,0,0)
+        if n>=0{return n}
+        guard [ENOATTR,ENOTSUP,EPERM].contains(errno) else{throw FileReadError.changed}
+        return 0
+    }
+    func fork(at offset:Int,count:Int)throws->Data{
+        var data=Data(count:count)
+        let n=data.withUnsafeMutableBytes{fgetxattr(fd,XATTR_RESOURCEFORK_NAME,$0.baseAddress,count,UInt32(offset),0)}
+        guard n==count else{throw FileReadError.changed}
+        return data
+    }
     func data(limit:Int=2*1024*1024)throws->Data{
         guard info.size<=limit else{throw FileReadError.tooLarge}
         let value=try read(at:0,count:Int(info.size))

@@ -20,14 +20,22 @@ struct TrashPlan:Sendable {
     var privateDirectory:String
     /// Extra warnings from analyses, such as known dependents. Keyed by item.
     var notes=[Int:[String]]()
+    /// Analysis results the selection is based on.
+    var claims=[Claim]()
+    /// Moving one hard link gives the whole file a new change date. Its other links are then compared with this state.
+    private var relinked=[UInt64:DSInfo]()
+    private init(_ tree:Tree,_ totals:Totals,shared:Set<Int>,running:[String],privateDirectory:String,notes:[Int:[String]],claims:[Claim]){
+        targets=[];self.tree=tree;self.totals=totals;self.shared=shared;self.running=running;self.privateDirectory=privateDirectory;self.notes=notes;self.claims=claims
+    }
     struct Outcome:Sendable {
         var moved:[String]=[]
         var failed:[String]=[]
     }
-    static func prepare(_ t:Tree,_ selection:[Int],shared:Set<Int>=[],running:[String]=[],privateDirectory:String="",notes:[Int:[String]]=[:]) throws->TrashPlan {
+    static func prepare(_ t:Tree,_ selection:[Int],shared:Set<Int>=[],running:[String]=[],privateDirectory:String="",notes:[Int:[String]]=[:],claims:[Claim]=[]) throws->TrashPlan {
         guard !selection.isEmpty,selection.allSatisfy({t.nodes.indices.contains($0) && $0>0}) else{throw SafetyError(L("Choose a scanned item below the root.","请选择扫描根目录下的项目。"))}
         let ids=t.normalized(selection)
-        var plan=TrashPlan(targets:[],totals:t.totals(ids),tree:t,shared:shared,running:running,privateDirectory:privateDirectory,notes:notes)
+        var plan=TrashPlan(t,t.totals(ids),shared:shared,running:running,privateDirectory:privateDirectory,notes:notes,claims:claims)
+        try plan.checkClaims()
         for id in ids {plan.targets.append(try plan.check(id))}
         return plan
     }
@@ -38,6 +46,22 @@ struct TrashPlan:Sendable {
         if reserved.contains(p) || !p.hasPrefix("/") || p.split(separator:"/").count<2 {return true}
         if p.split(separator:"/").contains(where:{["..",".",".Trash",".Trashes"].contains($0)}) {return true}
         return ["/System","/usr","/bin","/sbin","/dev","/cores","/private/etc","/private/var/db","/private/var/root","/private/var/vm","/Library/Apple","/Library/Extensions"].contains(where:{p==$0 || p.hasPrefix($0+"/")})
+    }
+    private func checkClaims()throws{
+        guard claims.allSatisfy(\.holds) else{throw SafetyError(L("These items changed since the analysis. Refresh it first.","分析后，这些项目有变化，请先刷新分析。"))}
+    }
+    private func known(_ id:Int)->DSInfo{let i=tree.nodes[id].info;return relinked[i.ino] ?? i}
+    /// Accepts the new change date of a file whose link was just moved, if nothing else about it is different.
+    private mutating func follow(_ old:DSInfo,_ rest:ArraySlice<Target>){
+        guard old.regular,old.links>1 else{return}
+        for target in rest{
+            for i in tree.descendants(target.id) where tree.nodes[i].info.ino==old.ino{
+                var now=ds_info(tree.path(i));let changed=now.changed
+                now.changed=old.changed
+                if changed>=old.changed,now.size==old.size,now.links==old.links,old.same(now){now.changed=changed;relinked[old.ino]=now}
+                return
+            }
+        }
     }
     func check(_ id:Int)throws->Target{
         let path=tree.path(id),here=DataVolume.short(path)
@@ -68,7 +92,7 @@ struct TrashPlan:Sendable {
         while let i=stack.popLast(){
             let n=tree.nodes[i],p=tree.path(i)
             if let extra=notes[i]{risk.formUnion(extra)}
-            guard !n.partial,!n.placeholder,!n.excluded,n.info.error==0,n.info.same(ds_info(p)) else{throw SafetyError(changed+" "+p)}
+            guard !n.partial,!n.placeholder,!n.excluded,n.info.error==0,known(i).same(ds_info(p)) else{throw SafetyError(changed+" "+p)}
             if n.info.folder {stack+=tree.children(i)}
             if shared.contains(i) || n.info.regular && n.info.links>1 || ["dylib","framework","so","bundle","plugin","kext","jar"].contains(n.ext) {
                 risk.insert(L("Potential shared component. Other programs or paths may depend on it.","可能为共享组件，其他软件或路径可能依赖它。"))
@@ -100,15 +124,18 @@ struct TrashPlan:Sendable {
                 guard now.path==target.path,now.risks==target.risks else{throw SafetyError(L("The risk assessment changed. Review the selection again.","风险发生变化，请重新核对选区。"))}
             }
             // Nothing is moved unless every item passes.
+            try fresh.checkClaims()
             for target in targets{try verify(target)}
-            for target in targets{
+            for (n,target) in targets.enumerated(){
                 // Checking and moving the other items took time, so the contents are checked again.
                 if targets.count>1{try verify(target)}
-                let before=tree.nodes[target.id].info
+                let before=fresh.known(target.id)
                 let path=target.path
-                guard tree.path(target.id)==path,before.same(ds_info(path)) else{throw SafetyError(L("Changed before moving","移动前项目发生变化")+" "+path)}
+                let here=ds_info(path)
+                guard tree.path(target.id)==path,before.same(here) else{throw SafetyError(L("Changed before moving","移动前项目发生变化")+" "+path)}
                 try move(URL(fileURLWithPath:path,isDirectory:before.folder))
                 result.moved.append(path)
+                fresh.follow(here,targets.dropFirst(n+1))
             }
         }catch{
             result.failed=targets.dropFirst(result.moved.count).map(\.path)

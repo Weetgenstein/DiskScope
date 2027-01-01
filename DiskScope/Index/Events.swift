@@ -2,6 +2,8 @@ import Foundation
 import CoreServices
 struct Changes:Sendable {
     var all=false,paths=Set<String>()
+    /// A folder to read again with everything inside it.
+    var deep:String?
     mutating func add(_ path:String,_ flags:UInt32){
         let loss=kFSEventStreamEventFlagMustScanSubDirs|kFSEventStreamEventFlagUserDropped|kFSEventStreamEventFlagKernelDropped|kFSEventStreamEventFlagEventIdsWrapped|kFSEventStreamEventFlagRootChanged|kFSEventStreamEventFlagMount|kFSEventStreamEventFlagUnmount
         if flags & UInt32(loss) != 0 || paths.count>4096 {all=true;return}

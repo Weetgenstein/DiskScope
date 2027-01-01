@@ -13,7 +13,22 @@ private final class Batch: @unchecked Sendable {
     var fresh=true
     /// Set when the folder behind the path has another identity than its listing said.
     var actual:DSInfo?
+    /// Files with several links that changed here. Their other links can be in folders that are not read again.
+    /// Holds what was read, or nil if only a link that is gone is known.
+    var linked=[UInt64:DSInfo?]()
     init(_ parent:Int,_ control:Control){self.parent=parent;self.control=control}
+    func findChangedLinks(_ old:Tree,_ folder:Int?){
+        var before=[String:DSInfo](),child=folder.map{old.nodes[$0].first} ?? -1
+        while child>=0{let n=old.nodes[child];if n.info.regular && n.info.links>1{before[n.name]=n.info};child=n.next}
+        for e in entries where e.info.regular{
+            let previous=before.removeValue(forKey:e.name)
+            guard e.info.links>1 || previous != nil,previous?.same(e.info) != true else{continue}
+            linked[e.info.ino]=e.info
+            if let previous,linked[previous.ino]==nil{linked.updateValue(nil,forKey:previous.ino)}
+        }
+        // A removed link lowers the count of the others.
+        for gone in before.values where linked[gone.ino]==nil{linked.updateValue(nil,forKey:gone.ino)}
+    }
     func list(_ path:String,_ info:DSInfo,_ method:Int32){
         if method==2 {
             do {for name in try FileManager.default.contentsOfDirectory(atPath:path) {
@@ -81,6 +96,8 @@ struct Scanner {
     var names:Tree?=nil
     /// The folder shown to the user, kept in progress snapshots.
     var visible:(()->String?)?=nil
+    /// A folder whose whole content is read again during an update.
+    var deep:String?=nil
     private static func expectedItems(_ path:String)->Int{
         var s=statfs()
         guard statfs(path,&s)==0,s.f_files>s.f_ffree else{return 0}
@@ -101,6 +118,7 @@ struct Scanner {
         _=t.add(Item(name:(path as NSString).lastPathComponent,info:root,parent:-1));t.nodes[0].pending=true
         let local=(try? URL(fileURLWithPath:path).resourceValues(forKeys:[.volumeIsLocalKey]).volumeIsLocal)==true
         let parallel=local ? max(1,workers):1
+        var linked=[UInt64:DSInfo?]()
         var seen:Set<UInt64>=[root.ino],last=start,oldDirs=[UInt64:Int]()
         if let old,old.root==path,old.nodes.first?.info.ino==root.ino,old.nodes.first?.info.dev==root.dev {
             for i in old.nodes.indices where old.nodes[i].info.folder {oldDirs[old.nodes[i].info.ino]=i}
@@ -111,11 +129,12 @@ struct Scanner {
         let pool=ReaderPool(),control=control,method=method,known=oldDirs
         if !oldDirs.isEmpty{t.origin=old?.version}
         // A changed folder also has new dates. They are listed in its parent, which may be unchanged itself.
+        let deep=deep
         let above=Set(dirty.map{($0 as NSString).deletingLastPathComponent})
         let read: @Sendable (ReaderPool.Job)->Batch={ job in
             let b=Batch(job.id,control)
             guard control.ready() else{return b}
-            if let old,let k=known[job.info.ino],!dirty.contains(job.path),old.nodes[k].info.same(job.info),!old.nodes[k].partial{
+            if let old,let k=known[job.info.ino],!dirty.contains(job.path),deep.map({job.path==$0 || job.path.hasPrefix($0+"/")}) != true,old.nodes[k].info.same(job.info),!old.nodes[k].partial{
                 var child=old.nodes[k].first
                 let refresh=above.contains(job.path),base=job.path=="/" ? "/":job.path+"/"
                 b.fresh=refresh
@@ -141,6 +160,7 @@ struct Scanner {
                         b.entries.removeAll();b.error=0;b.actual=now;b.list(job.path,now,method)
                     }
                 }
+                if let old,b.error==0{b.findChangedLinks(old,known[job.info.ino])}
                 if let names,let k=named[job.info.ino]{
                     // Names up to 15 bytes are stored in the item itself.
                     var stored=Set<String>(),child=names.nodes[k].first
@@ -174,6 +194,7 @@ struct Scanner {
                     if b.error==EACCES || b.error==EPERM {t.deniedPaths.insert(job.path)}
                 }
                 t.nodes[b.parent].pending=false
+                linked.merge(b.linked){a,b in b ?? a}
                 if b.fresh{t.touched.insert(job.info.ino)}
                 let base=job.path=="/" ? "/" : job.path+"/"
                 for a in b.entries {
@@ -199,6 +220,19 @@ struct Scanner {
             if let progress,now-last>max(0.40,(now-start)*0.1) {
                 t.aggregate();t.elapsed=now-start
                 progress(t.outline(depth:t.nodes.count<50_000 ? 64:3,open:visible?()));last=ProcessInfo.processInfo.systemUptime
+            }
+        }
+        if !linked.isEmpty{
+            for i in t.nodes.indices where t.nodes[i].info.regular && linked[t.nodes[i].info.ino] != nil{
+                guard control.ready() else{throw ScanFailure.cancelled}
+                let known=t.nodes[i].info
+                var now=ds_info(t.path(i))
+                guard now.error==0,now.ino==known.ino,now.dev==known.dev,!known.same(now) else{continue}
+                // A listing also counts resource forks, so its sizes are kept where they still apply.
+                if let read=linked[known.ino] ?? nil,read.same(now){now=read}
+                else if known.modified==now.modified{now.size=known.size;now.disk=known.disk}
+                t.nodes[i].info=now
+                if t.nodes[i].parent>=0{t.touched.insert(t.nodes[t.nodes[i].parent].info.ino)}
             }
         }
         guard t.nodes[0].info.denied || ds_info(path).ino==root.ino else{throw ScanFailure.invalidRoot(ESTALE)}

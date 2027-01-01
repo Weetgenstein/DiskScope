@@ -120,7 +120,11 @@ struct ApplicationAnalyzer:Sendable{
         var counts=[Int:Int]()
         for k in apps.indices{
             let links=attachments[k] ?? [:]
-            for i in t.normalized(Array(links.keys)+(apps[k].outside==nil ? [apps[k].id]:[])) where i != apps[k].id{
+            let own=apps[k].outside==nil ? [apps[k].id]:[]
+            let strong=t.normalized(links.filter{$0.value.confidence >= .probable}.map(\.key)+own)
+            // A weak hint inside confirmed data adds nothing. One around it, such as a path to the whole Library, is too broad.
+            let weak=t.normalized(links.filter{$0.value.confidence < .probable}.map(\.key)).filter{i in !strong.contains{t.below(i,$0) || t.below($0,i)}}
+            for i in (strong+weak).sorted() where i != apps[k].id{
                 if let v=links[i] {apps[k].roots.append(v);counts[i,default:0]+=1}
             }
         }
@@ -129,7 +133,7 @@ struct ApplicationAnalyzer:Sendable{
         for k in apps.indices{
             var app=apps[k]
             var classified=Set<UInt64>()
-            var caches=[Int]()
+            var cleanable:Int64=0,links=[UInt64:Int]()
             for j in app.roots.indices{
                 let root=app.roots[j].id
                 if counts[root,default:0]>1 || app.roots[j].role == .shared {
@@ -145,7 +149,13 @@ struct ApplicationAnalyzer:Sendable{
                     let category:StorageRole
                     if inherited == .bundle || inherited == .shared || i==root {category=inherited}
                     else{category=StorageRole.classify(n,default:inherited)}
-                    if category == .cache && (i==root || inherited != .cache){caches.append(i)}
+                    // Only what is shown as cache counts, and a file with several links only if all of them are here.
+                    if category == .cache && !n.info.folder{
+                        if n.info.links>1{
+                            links[n.info.ino,default:0]+=1
+                            if links[n.info.ino]==Int(n.info.links){cleanable=Tree.addSize(cleanable,n.allocated)}
+                        }else{cleanable=Tree.addSize(cleanable,n.possible)}
+                    }
                     if n.info.folder{for j in t.children(i){pending.append((j,category))}}
                     else if n.info.links<=1 || classified.insert(n.info.ino).inserted{
                         app.breakdown[category]=Tree.addSize(app.breakdown[category,default:0],n.allocated)
@@ -154,7 +164,7 @@ struct ApplicationAnalyzer:Sendable{
             }
             let totals=t.totals(app.roots.filter{$0.confidence >= .probable}.map(\.id))
             app.total=totals.disk;app.incomplete=totals.missing
-            app.cleanable=t.totals(caches).upper
+            app.cleanable=cleanable
             apps[k]=app
         }
         apps.sort{$0.total==$1.total ? $0.name<$1.name:$0.total>$1.total}

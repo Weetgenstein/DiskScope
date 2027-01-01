@@ -116,10 +116,11 @@ struct OrphanAnalyzer:Sendable{
             if !installed.entries.isEmpty{evidence.append(L("Not installed in the Applications folders or registered with macOS","未安装在应用程序文件夹，系统也没有登记"))}
             if case .sameVendor(let name)=match{evidence.append(L("Another app from this vendor is installed","已安装同一厂商的其他应用")+" · "+name)}
             if let known{evidence.append(L("Known location pattern","已知目录模式")+" · "+known)}
-            if n.info.folder && t.children(i).contains(where:{StorageRole.classify(t.nodes[$0],default:.support) == .user}){
+            let personalData=n.info.folder && (t.children(i).contains{StorageRole.classify(t.nodes[$0],default:.support) == .user} || cache && t.holdsPersonalData(i))
+            if personalData{
                 evidence.append(L("Profile or database detected","发现个人资料或数据库"))
             }
-            result.append(Orphan(id:i,reason:title,owner:known ?? identifier,evidence:evidence,confidence:.possible,impact:cache ? possible:personal,regenerable:cache && !evidence.contains(L("Profile or database detected","发现个人资料或数据库"))))
+            result.append(Orphan(id:i,reason:title,owner:known ?? identifier,evidence:evidence,confidence:.possible,impact:cache && !personalData ? possible:personal,regenerable:cache && !personalData))
         }
         return result.sorted{t.nodes[$0.id].allocated>t.nodes[$1.id].allocated}
     }

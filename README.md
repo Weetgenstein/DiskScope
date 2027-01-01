@@ -7,7 +7,7 @@
 
 ## 下载
 
-在 [Releases](https://github.com/Weetgenstein/DiskScope/releases/latest) 下载 `DiskScope-1.0.1.dmg`，打开后把 DiskScope 拖入“应用程序”。
+在 [Releases](https://github.com/Weetgenstein/DiskScope/releases/latest) 下载 `DiskScope-1.0.2.dmg`，打开后把 DiskScope 拖入“应用程序”。
 
 应用没有经过 Apple 公证，第一次打开会被 macOS 拦下。确认安装包来自上面的页面后，打开“系统设置 → 隐私与安全性”，在页面下方点“仍要打开”。也可以按 [BUILD.md](BUILD.md) 自行编译。
 
@@ -17,7 +17,9 @@
 2. 选择磁盘或文件夹，或把文件夹拖进窗口。
 3. macOS 询问文件访问权限时，由你决定是否允许。
 
-使用说明：[中文](Documentation/使用说明.md)，[English](Documentation/UserGuide.md)。
+**第一次使用，请看图文教程：[中文](Documentation/使用教程.md)，[English](Documentation/Tutorial.md)。**
+
+功能参考：[中文](Documentation/使用说明.md)，[English](Documentation/UserGuide.md)。
 
 ## 文档
 

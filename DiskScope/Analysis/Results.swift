@@ -1,4 +1,23 @@
 import Foundation
+/// A file as an analysis saw it, to tell later whether the result still describes what is there.
+struct Witness:Sendable,Equatable{
+    let path:String
+    private let dev:Int32,ino:UInt64,mode:UInt16,modified:Int64,changed:Int64,flags:UInt32
+    init(_ path:String,_ i:DSInfo){self.path=path;dev=i.dev;ino=i.ino;mode=i.mode;modified=i.modified;changed=i.changed;flags=i.flags}
+    /// A folder only has to be the same folder, because its dates change all the time.
+    /// Sizes are not compared. A folder listing counts resource forks, a single file query does not.
+    var unchanged:Bool{
+        let now=ds_info(path)
+        guard now.error==0,now.dev==dev,now.ino==ino,now.mode==mode else{return false}
+        return now.folder || now.modified==modified && now.changed==changed && now.flags==flags
+    }
+}
+/// What a result claims about the chosen items. It no longer holds if they changed, or if none of the other copies is left as it was.
+struct Claim:Sendable{
+    var chosen:[Witness]
+    var others=[Witness]()
+    var holds:Bool{chosen.allSatisfy(\.unchanged) && (others.isEmpty || others.contains(where:\.unchanged))}
+}
 /// Analysis results for display. They refer to files by path, because tree numbers change with every scan.
 struct PieceRow:Identifiable,Sendable,Equatable{
     var path:String
@@ -53,11 +72,12 @@ struct LeftoverRow:Identifiable,Sendable,Equatable{
     var regenerable:Bool
     var bytes:Int64
     var modified:Date
+    var seen:Witness
     var id:String{path}
     var name:String{(path as NSString).lastPathComponent}
     init(_ t:Tree,_ o:Orphan){
         let n=t.nodes[o.id]
-        path=t.path(o.id);reason=o.reason;owner=o.owner;evidence=o.evidence;confidence=o.confidence
+        path=t.path(o.id);seen=Witness(t.path(o.id),n.info);reason=o.reason;owner=o.owner;evidence=o.evidence;confidence=o.confidence
         impact=o.impact;advice=o.advice;regenerable=o.regenerable;bytes=n.allocated;modified=n.modifiedDate
     }
 }
@@ -72,7 +92,7 @@ struct DuplicateRow:Identifiable,Sendable,Equatable{
             }
         }
     }
-    struct Member:Identifiable,Sendable,Equatable{var path:String,relation:Relation,context:String?;var id:String{path}}
+    struct Member:Identifiable,Sendable,Equatable{var path:String,relation:Relation,context:String?,seen:Witness;var id:String{path}}
     var members:[Member]
     var bytes:Int64
     var digest:String?
@@ -83,8 +103,11 @@ struct DuplicateRow:Identifiable,Sendable,Equatable{
     /// Distinct files. Hard links to the same file do not count twice.
     var copies:Int{members.filter{$0.relation != .hardLink}.count}
     init(_ t:Tree,_ g:DuplicateGroup){
+        func member(_ k:Int,_ relation:Relation,_ context:String?)->Member{
+            let path=t.path(k);return Member(path:path,relation:relation,context:context,seen:Witness(path,t.nodes[k].info))
+        }
         members=g.members.flatMap{i in
-            [Member(path:t.path(i),relation:g.clones.contains(i) ? .clone:.copy,context:g.contexts[i])]+(g.hardLinks[i] ?? []).map{Member(path:t.path($0),relation:.hardLink,context:g.contexts[i])}
+            [member(i,g.clones.contains(i) ? .clone:.copy,g.contexts[i])]+(g.hardLinks[i] ?? []).map{member($0,.hardLink,g.contexts[i])}
         }
         bytes=g.bytes;digest=g.digest;warning=g.warning;caution=g.isLinksOnly || !g.contexts.isEmpty
     }
@@ -98,6 +121,14 @@ struct DuplicateResults:Sendable{
 }
 /// Warnings shown before moving items to the Trash, derived from analyses that were already run.
 enum RemovalNotes{
+    /// The results the user is acting on when removing items from the list of duplicates or leftovers.
+    static func claims(_ paths:[String],duplicates:DuplicateResults?=nil,leftovers:[LeftoverRow]?=nil)->[Claim]{
+        let chosen=Set(paths)
+        return (duplicates?.rows ?? []).compactMap{row in
+            let picked=row.members.filter{chosen.contains($0.path)}
+            return picked.isEmpty ? nil:Claim(chosen:picked.map(\.seen),others:row.members.filter{!chosen.contains($0.path)}.map(\.seen))
+        }+(leftovers ?? []).filter{chosen.contains($0.path)}.map{Claim(chosen:[$0.seen])}
+    }
     static func collect(_ t:Tree,_ ids:[Int],apps:AppResults?,duplicates:DuplicateResults?,graph:DependencyGraph?)->(notes:[Int:[String]],shared:Set<Int>){
         var notes=[Int:[String]](),shared=Set<Int>()
         let paths=ids.map{($0,t.path($0))}
@@ -110,6 +141,9 @@ enum RemovalNotes{
         }
         for row in duplicates?.rows ?? []{
             let chosen=row.members.compactMap{covering($0.path)}
+            if let id=chosen.first,!Claim(chosen:row.members.filter{covering($0.path) != nil}.map(\.seen),others:row.members.filter{covering($0.path)==nil}.map(\.seen)).holds{
+                notes[id,default:[]].append(L("Files changed since the duplicate analysis. Do not rely on that result.","重复文件分析后，文件有变化，请勿依据该结果。")+" · "+row.name)
+            }
             if let id=chosen.first,chosen.count==row.members.count{
                 notes[id,default:[]].append(L("Every copy of this content is selected. None would remain.","已选中此内容的全部副本，不会保留任何一份。")+" · "+row.name)
             }

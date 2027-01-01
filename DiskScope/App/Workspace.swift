@@ -271,7 +271,7 @@ struct DiskLocation:Identifiable,Hashable,Sendable{
                 if loadCache,let cached=try? cache.connect().load(root){
                     await self?.receive(cached,g,cached:true)
                 }
-                let scanner=Scanner(control:token,skip:cache.folder.path,denied:denied,expected:expected,names:names,visible:{visible.current})
+                let scanner=Scanner(control:token,skip:cache.folder.path,denied:denied,expected:expected,names:names,visible:{visible.current},deep:changes?.deep)
                 let t=try scanner.scan(root,reuse:previous,dirty:changes?.paths ?? []){[weak self] t in
                     if showProgress {Task { @MainActor in self?.receive(t,g) }}
                 }
@@ -360,10 +360,11 @@ struct DiskLocation:Identifiable,Hashable,Sendable{
     func rescan(_ local:Bool=false){
         guard !scanRoot.isEmpty else{choose();return}
         var delta:Changes?
-        if local && loaded && directory>0{
+        // The rest of the result is kept only while it is being watched. A result from an earlier session has to be read completely.
+        if local && loaded && directory>0 && events != nil && (verification == .verified || verification == .incomplete){
             var c=Changes()
-            let id=directory
-            c.add(tree.path(id),0)
+            let path=tree.path(directory)
+            c.add(path,0);c.deep=path
             delta=c
         }
         live=true

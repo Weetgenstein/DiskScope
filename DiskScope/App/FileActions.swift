@@ -33,11 +33,13 @@ extension Workspace {
         guard canTrash else{return}
         let t=tree,ids=selected,g=generation,apps=runningApps,privatePath=cache.folder.path
         let owners=analysis.applications,copies=analysis.duplicates,graph=analysis.graph
+        // Items removed from a list of results must still be what that list says.
+        let claims=RemovalNotes.claims(ids.map{t.path($0)},duplicates:panel == .duplicates ? copies:nil,leftovers:panel == .leftovers ? analysis.leftovers:nil)
         busy = .check
         Task.detached(priority:.userInitiated){[weak self] in
             do {
                 let known=RemovalNotes.collect(t,ids,apps:owners,duplicates:copies,graph:graph)
-                let plan=try TrashPlan.prepare(t,ids,shared:known.shared,running:apps,privateDirectory:privatePath,notes:known.notes)
+                let plan=try TrashPlan.prepare(t,ids,shared:known.shared,running:apps,privateDirectory:privatePath,notes:known.notes,claims:claims)
                 await self?.showPlan(plan,g)
             }catch{await self?.trashError(error.localizedDescription,g)}
         }

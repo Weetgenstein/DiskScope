@@ -1973,6 +1973,23 @@
         }
       }
     },
+    "Files changed since the duplicate analysis. Do not rely on that result.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Files changed since the duplicate analysis. Do not rely on that result."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重复文件分析后，文件有变化，请勿依据该结果。"
+          }
+        }
+      }
+    },
     "Files changed since this analysis": {
       "extractionState": "manual",
       "localizations": {
@@ -6151,6 +6168,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "开发工具可根据项目重新生成，可能需要下载。"
+          }
+        }
+      }
+    },
+    "These items changed since the analysis. Refresh it first.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These items changed since the analysis. Refresh it first."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分析后，这些项目有变化，请先刷新分析。"
           }
         }
       }
